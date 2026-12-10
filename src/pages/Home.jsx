@@ -134,7 +134,7 @@ const Home = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundImage: "linear-gradient(to right, rgba(138, 28, 43, 0.2), rgba(202, 139, 97, 0.1)), url('https://i.ibb.co/jPTpVxs0/IMG-9423.png')",
+          backgroundImage: "linear-gradient(to right, rgba(138, 28, 43, 0.2), rgba(202, 139, 97, 0.1)), url('https://ik.imagekit.io/50xmc1ofi/IMG_9423.png')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           filter: "blur(3px)",
