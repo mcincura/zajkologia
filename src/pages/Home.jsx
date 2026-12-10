@@ -242,7 +242,7 @@ const Home = () => {
           {(!selectedCategory && !searchTerm) ? (
             <>
               {categories.map(cat => {
-                const catPosts = posts.filter(p => p.category === cat.name).slice(0, 3);
+                const catPosts = posts.filter(p => p.category === cat.name).slice(0, 4);
                 if (catPosts.length === 0) return null;
                 const config = getCategoryConfig(cat.name);
                 const Icon = config.icon;
@@ -254,7 +254,7 @@ const Home = () => {
                         {cat.name}
                       </h2>
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "2rem", marginBottom: "2rem" }}>
+                    <div className="post-grid post-grid--preview">
                       {catPosts.map(post => <PostCard key={post.id} post={post} />)}
                     </div>
                     <div style={{ textAlign: 'center' }}>
@@ -332,13 +332,7 @@ const Home = () => {
               )}
             </>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-                gap: "2rem"
-              }}
-            >
+            <div className="post-grid">
               {loading ? (
                 <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "3rem" }}>
                   <h3>Načítavam…</h3>

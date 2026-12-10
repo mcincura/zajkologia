@@ -327,8 +327,8 @@ function buildHead(
     .seo-fallback h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.08; margin: 0 0 1rem; }
     .seo-fallback h2 { margin-top: 2rem; }
     .seo-fallback [id] { scroll-margin-top: 6rem; }
-    .seo-fallback a { color: #7a3f00; font-weight: 700; }
-    .seo-fallback img { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
+    .seo-fallback a:not(:where(.post-card__link)) { color: #7a3f00; font-weight: 700; }
+    .seo-fallback img:not(:where(.post-card__image)) { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
     .seo-fallback__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
     .seo-fallback__card { border: 1px solid #ead7c8; border-radius: 8px; padding: 1rem; background: #fffaf4; }
     .seo-fallback__muted { color: #6b5560; }
@@ -478,12 +478,16 @@ function homeBody(posts, products) {
     </section>
     <section>
       <h2>Najnovšie články</h2>
-      <div class="seo-fallback__grid">
+      <div class="post-grid">
         ${latestPosts
           .map(
-            (post) => `<article class="seo-fallback__card">
-              <h3><a href="/post/${escapeAttr(post.slug)}">${escapeHtml(post.title)}</a></h3>
-              <p>${escapeHtml(textSnippet(post.excerpt || post.content, 180))}</p>
+            (post) => `<article class="post-card">
+              <a class="post-card__link" href="/post/${escapeAttr(post.slug)}" aria-label="${escapeAttr(`Otvoriť článok ${post.title}`)}">
+                <div class="post-card__media">
+                  <img class="post-card__image" src="${escapeAttr(post.image || '/zajo.png')}" alt="" loading="lazy" decoding="async" />
+                </div>
+                <h3 class="post-card__title">${escapeHtml(post.title)}</h3>
+              </a>
             </article>`
           )
           .join('\n')}
