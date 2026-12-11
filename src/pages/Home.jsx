@@ -307,7 +307,7 @@ const Home = () => {
               <h2 className="product-catalog-heading">
                 {selectedProductSubcategory?.name || PRODUCTS_CATEGORY_NAME}
               </h2>
-              {selectedProductSubcategory?.slug === 'cuchacie-lopticky' && (
+              {(!selectedProductSubcategory || selectedProductSubcategory.slug === 'cuchacie-lopticky') && (
                 <aside className="christmas-order-notice" aria-labelledby="christmas-order-notice-title">
                   <CircleAlert aria-hidden="true" size={20} />
                   <div>
