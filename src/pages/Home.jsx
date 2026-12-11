@@ -9,6 +9,7 @@ import { apiFetch, mapPostFromApi } from '../api/client';
 import { getCategoryConfig } from '../constants/categories';
 import { PRODUCT_SUBCATEGORIES } from '../constants/productCategories';
 import { useProducts } from '../hooks/useProducts';
+import { hasPhysicalDelivery } from '../utils/productTypes';
 import '../styles/home.css';
 import '../styles/products.css';
 
@@ -112,6 +113,10 @@ const Home = () => {
       const matchesSearch = !term || title.includes(term) || excerpt.includes(term);
       const matchesSubcategory = !selectedProductSubcategory || selectedProductSubcategory.matches(product);
       return matchesSearch && matchesSubcategory;
+    }).sort((firstProduct, secondProduct) => {
+      const firstSoldOut = hasPhysicalDelivery(firstProduct) && firstProduct.availableQuantity === 0;
+      const secondSoldOut = hasPhysicalDelivery(secondProduct) && secondProduct.availableQuantity === 0;
+      return Number(firstSoldOut) - Number(secondSoldOut);
     });
   }, [products, searchTerm, selectedProductSubcategory]);
 
@@ -279,6 +284,7 @@ const Home = () => {
                         key={product.id}
                         product={product}
                         accentColor={PRODUCTS_CARD_ACCENT}
+                        showAvailability
                       />
                     ))}
                   </div>
@@ -334,6 +340,7 @@ const Home = () => {
                         key={product.id}
                         product={product}
                         accentColor={PRODUCTS_CARD_ACCENT}
+                        showAvailability
                       />
                     ))}
                   </div>

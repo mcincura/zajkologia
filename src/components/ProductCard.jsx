@@ -8,7 +8,7 @@ import { PRODUCT_PAGE_TEMPLATE, inferProductPageTemplate } from '../utils/produc
 import { PRODUCT_TYPE, requiresVariantSelection } from '../utils/productTypes';
 import '../styles/products.css';
 
-const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
+const ProductCard = ({ product, accentColor = '#eccfc3', showAvailability = false }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { addItem } = useCart();
@@ -21,6 +21,15 @@ const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
   const hasMultipleFreeDownloads = freeDownloads.length > 1;
   const productTemplate = inferProductPageTemplate(product);
   const needsVariantSelection = requiresVariantSelection(product);
+  const knownAvailableQuantity = Number.isFinite(product.availableQuantity)
+    ? Math.max(0, Number(product.availableQuantity))
+    : null;
+  const isSoldOut = showAvailability && knownAvailableQuantity === 0;
+  const availabilityLabel = !showAvailability || knownAvailableQuantity == null
+    ? product.stockNote
+    : isSoldOut
+      ? 'Vypredané'
+      : `Dostupné: ${knownAvailableQuantity} ks`;
 
   const handleAddToCart = (event) => {
     event.preventDefault();
@@ -43,6 +52,8 @@ const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
     ? product.purchaseLabel || 'Čoskoro'
       : isFreeProduct
         ? 'Zobraziť a stiahnuť'
+      : isSoldOut
+        ? 'Vypredané'
       : added && !needsVariantSelection
       ? 'Pridané'
       : needsVariantSelection
@@ -52,7 +63,7 @@ const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
 
   return (
     <article
-      className="product-card"
+      className={`product-card${isSoldOut ? ' product-card--sold-out' : ''}`}
       style={{ '--product-accent': product.accentColor || accentColor }}
     >
       <Link
@@ -91,8 +102,8 @@ const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
           </Link>
         </h3>
         {description && <p className="product-card__description">{description}</p>}
-        {product.stockNote && (
-          <div className="product-card__stock">{product.stockNote}</div>
+        {availabilityLabel && (
+          <div className="product-card__stock">{availabilityLabel}</div>
         )}
 
         <div className="product-card__purchase">
@@ -130,13 +141,15 @@ const ProductCard = ({ product, accentColor = '#eccfc3' }) => {
               Stiahnuť zdarma
             </a>
           ) : <button
-            className={`product-card__button${isPreviewProduct ? ' product-card__button--preview' : ''}`}
+            className={`product-card__button${isPreviewProduct || isSoldOut ? ' product-card__button--preview' : ''}`}
             type="button"
             onClick={handleAddToCart}
-            disabled={isPreviewProduct}
+            disabled={isPreviewProduct || isSoldOut}
             aria-label={
               isPreviewProduct
                 ? `Produkt zatiaľ nie je v predaji: ${product.name}`
+                : isSoldOut
+                  ? `Produkt je vypredaný: ${product.name}`
                 : isFreeProduct
                   ? `Stiahnuť zdarma ${product.name}`
                 : needsVariantSelection

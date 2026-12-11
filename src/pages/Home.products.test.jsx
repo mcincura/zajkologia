@@ -17,8 +17,8 @@ vi.mock('../hooks/useProducts', () => ({
     products: [
       { id: 1, slug: 'guide', name: 'Platená príručka', productType: 'digital' },
       { id: 2, slug: 'free', name: 'Bezplatný sprievodca', productType: 'digital', isFree: true },
-      { id: 3, slug: 'ball', name: 'Čuchacia hračka', productType: 'physical' },
-      { id: 4, slug: 'bundle', name: 'Príručka a loptička', productType: 'mixed' },
+      { id: 3, slug: 'ball', name: 'Čuchacia hračka', productType: 'physical', availableQuantity: 0 },
+      { id: 4, slug: 'bundle', name: 'Príručka a loptička', productType: 'mixed', availableQuantity: 2 },
     ],
   }),
 }));
@@ -53,7 +53,7 @@ describe('product subcategory browsing', () => {
     expect(productNames()).toHaveLength(4);
 
     await user.click(categoryLink('Čuchacie loptičky'));
-    expect(productNames()).toEqual(['Čuchacia hračka', 'Príručka a loptička']);
+    expect(productNames()).toEqual(['Príručka a loptička', 'Čuchacia hračka']);
     expect(categoryLink('Čuchacie loptičky')).toHaveAttribute('aria-current', 'page');
 
     await user.click(categoryLink('Materiály zadarmo'));
@@ -65,6 +65,16 @@ describe('product subcategory browsing', () => {
     await user.click(categoryLink('Všetky produkty'));
     expect(productNames()).toHaveLength(4);
     expect(screen.getByLabelText('Adresa')).not.toHaveTextContent('subcategory');
+  });
+
+  it('places sold-out physical products after products still available', () => {
+    renderCatalog();
+    expect(productNames()).toEqual([
+      'Platená príručka',
+      'Bezplatný sprievodca',
+      'Príručka a loptička',
+      'Čuchacia hračka',
+    ]);
   });
 
   it('shows the Christmas shipping notice above the full catalog and ball subcategory', async () => {

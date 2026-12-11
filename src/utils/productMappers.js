@@ -33,18 +33,27 @@ const mapColorVariants = (apiProduct) => {
   }));
 };
 
+const getKnownAvailableQuantity = (apiProduct, colorVariants) => {
+  if (!hasPhysicalDelivery(apiProduct) || !colorVariants.length) return null;
+
+  const activeVariants = apiProduct.variants.filter((variant) => variant.isActive !== false);
+  const hasLiveAvailability = activeVariants.every((variant) =>
+    typeof variant.availableQuantity === 'number' && Number.isFinite(variant.availableQuantity)
+  );
+
+  if (!hasLiveAvailability) return null;
+
+  return activeVariants.reduce(
+    (sum, variant) => sum + Math.max(0, variant.availableQuantity),
+    0
+  );
+};
+
 export const mapApiProductToProduct = (apiProduct) => {
   if (!apiProduct?.slug) return null;
 
   const colorVariants = mapColorVariants(apiProduct);
-  const totalAvailable = colorVariants.reduce(
-    (sum, variant) => sum + Number(variant.available || 0),
-    0
-  );
-  const computedStockNote =
-    hasPhysicalDelivery(apiProduct) && Number.isFinite(totalAvailable)
-      ? `${totalAvailable} ks celkovo`
-      : '';
+  const availableQuantity = getKnownAvailableQuantity(apiProduct, colorVariants);
 
   return {
     id: apiProduct.id ?? apiProduct.slug,
@@ -85,7 +94,9 @@ export const mapApiProductToProduct = (apiProduct) => {
     isMock: Boolean(apiProduct.isMock),
     url: apiProduct.url,
     colorVariants,
-    stockNote: apiProduct.stockNote || computedStockNote,
+    availableQuantity,
+    stockNote: apiProduct.stockNote ||
+      (availableQuantity == null ? '' : `${availableQuantity} ks celkovo`),
   };
 };
 

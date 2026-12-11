@@ -7,11 +7,11 @@ import { CartProvider } from '../cart/CartContext';
 import { CART_STORAGE_KEY } from '../cart/cartState';
 import ProductCard from './ProductCard';
 
-const renderCard = (product) =>
+const renderCard = (product, props = {}) =>
   render(
     <CartProvider>
       <MemoryRouter>
-        <ProductCard product={product} />
+        <ProductCard product={product} {...props} />
       </MemoryRouter>
     </CartProvider>
   );
@@ -120,6 +120,40 @@ describe('ProductCard', () => {
     await userEvent.click(screen.getByRole('button', { name: /vybrať farebnú kombináciu/i }));
 
     expect(JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY)).items).toEqual([]);
+  });
+
+  it('shows the live quantity for an available physical product', () => {
+    renderCard({
+      id: 7,
+      slug: 'available-ball',
+      name: 'Available Ball',
+      productType: 'physical',
+      availableQuantity: 2,
+      stockNote: 'Limitovaná dostupnosť',
+      image: '/ball.jpg',
+      price: '7,99 €',
+    }, { showAvailability: true });
+
+    expect(screen.getByText('Dostupné: 2 ks')).toBeInTheDocument();
+    expect(screen.queryByText('Limitovaná dostupnosť')).not.toBeInTheDocument();
+    expect(screen.getByRole('article')).not.toHaveClass('product-card--sold-out');
+  });
+
+  it('grays out a sold-out physical product while retaining its detail link', () => {
+    renderCard({
+      id: 8,
+      slug: 'sold-out-ball',
+      name: 'Sold Out Ball',
+      productType: 'physical',
+      availableQuantity: 0,
+      image: '/ball.jpg',
+      price: '7,99 €',
+    }, { showAvailability: true });
+
+    expect(screen.getByRole('article')).toHaveClass('product-card--sold-out');
+    expect(screen.getByRole('article').querySelector('.product-card__stock')).toHaveTextContent('Vypredané');
+    expect(screen.getByRole('button', { name: /produkt je vypredaný/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /pozrieť detail/i })).toHaveAttribute('href', '/product/sold-out-ball');
   });
 
   it('routes mixed bundle cards to detail for variant selection', async () => {
