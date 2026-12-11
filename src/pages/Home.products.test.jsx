@@ -44,6 +44,7 @@ const categoryLink = (name) => within(screen.getByRole('navigation', { name: 'Po
 const productNames = () => screen.queryAllByRole('article').map((card) =>
   within(card).getByRole('heading').textContent
 );
+const christmasNotice = () => screen.queryByRole('complementary', { name: 'Upozornenie k vianočným objednávkam' });
 
 describe('product subcategory browsing', () => {
   it('filters the catalog and includes mixed bundles in both relevant categories', async () => {
@@ -64,6 +65,21 @@ describe('product subcategory browsing', () => {
     await user.click(categoryLink('Všetky produkty'));
     expect(productNames()).toHaveLength(4);
     expect(screen.getByLabelText('Adresa')).not.toHaveTextContent('subcategory');
+  });
+
+  it('shows the Christmas shipping notice above the ball cards only in their subcategory', async () => {
+    const user = userEvent.setup();
+    renderCatalog('?category=Produkty&subcategory=cuchacie-lopticky');
+
+    const notice = christmasNotice();
+    expect(notice).toBeInTheDocument();
+    expect(within(notice).getByText('16.12.2026 (vrátane)', { selector: 'strong' })).toBeInTheDocument();
+    expect(notice.compareDocumentPosition(screen.getAllByRole('article')[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    for (const name of ['Materiály zadarmo', 'Prémiové príručky', 'Všetky produkty']) {
+      await user.click(categoryLink(name));
+      expect(christmasNotice()).not.toBeInTheDocument();
+    }
   });
 
   it('restores a direct subcategory link and browser history while retaining other URL parameters', async () => {

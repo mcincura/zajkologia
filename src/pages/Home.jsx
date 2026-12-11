@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CircleAlert } from 'lucide-react';
 import SearchBar from '../components/SearchBar';
 import PostCard from '../components/PostCard';
 import ProductCard from '../components/ProductCard';
@@ -307,6 +307,21 @@ const Home = () => {
               <h2 className="product-catalog-heading">
                 {selectedProductSubcategory?.name || PRODUCTS_CATEGORY_NAME}
               </h2>
+              {selectedProductSubcategory?.slug === 'cuchacie-lopticky' && (
+                <aside className="christmas-order-notice" aria-labelledby="christmas-order-notice-title">
+                  <CircleAlert aria-hidden="true" size={20} />
+                  <div>
+                    <h3 id="christmas-order-notice-title">Upozornenie k vianočným objednávkam</h3>
+                    <p>
+                      Všetky čuchačie loptičky objednané do <strong>16.12.2026 (vrátane)</strong> budú odoslané ešte pred Vianocami. Objednávky loptičiek vytvorené po tomto termíne budú odoslané až po vianočných sviatkoch.
+                    </p>
+                    <p>
+                      Toto obmedzenie sa nevzťahuje na digitálne produkty, ako sú príručky či online časopis. Tie vám budú naďalej dostupné ihneď po zakúpení.
+                    </p>
+                    <p>Ďakujeme za pochopenie.</p>
+                  </div>
+                </aside>
+              )}
               {productsLoading ? (
                 <div className="products-empty">
                   <h3>Načítavam produkty…</h3>
