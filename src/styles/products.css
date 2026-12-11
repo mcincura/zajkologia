@@ -48,19 +48,24 @@
   gap: clamp(0.65rem, 2vw, 1rem);
   margin-bottom: 1.5rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid rgba(122, 63, 0, 0.2);
+  border: 1px solid #b85c63;
   border-radius: 12px;
-  background: #f8e8d4;
+  background: #f9e9e7;
+  color: #402622;
+}
+
+.christmas-order-notice > svg,
+.christmas-order-notice h3,
+.christmas-order-notice strong {
+  color: #8b2635;
 }
 
 .christmas-order-notice > svg {
   margin-top: 0.1rem;
-  color: #7a3f00;
 }
 
 .christmas-order-notice h3 {
   margin: 0 0 0.6rem;
-  color: #321a03;
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.35;
