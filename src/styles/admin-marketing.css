@@ -38,8 +38,7 @@
 .admin-marketing button:focus-visible,
 .admin-marketing input:focus-visible,
 .admin-marketing textarea:focus-visible,
-.admin-marketing a:focus-visible,
-.admin-marketing label.admin-marketing__upload:focus-within {
+.admin-marketing a:focus-visible {
   outline: 3px solid rgba(169, 77, 103, 0.28);
   outline-offset: 2px;
 }
@@ -555,12 +554,11 @@
   line-height: 1.55;
 }
 
-.admin-marketing__upload {
-  display: inline-flex !important;
-  grid-template: none !important;
+.admin-marketing button.admin-marketing__upload {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px !important;
+  gap: 7px;
   flex: 0 0 auto;
   min-height: 40px;
   padding: 0 14px;
@@ -571,15 +569,6 @@
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 850;
-}
-
-.admin-marketing__upload input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .admin-marketing__attachments {

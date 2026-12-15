@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createAdminMarketingCampaign,
+  deleteAdminMarketingAttachment,
   loadAdminMarketingCampaign,
   loadAdminMarketingWorkspace,
   queueAdminMarketingCampaign,
   sendAdminMarketingTest,
   updateAdminMarketingCampaign,
+  uploadAdminMarketingAttachment,
 } from '../../api/client';
 import MarketingEmailSection from './MarketingEmailSection';
 
@@ -69,6 +71,45 @@ beforeEach(() => {
 });
 
 describe('MarketingEmailSection', () => {
+  it('opens the file input and adds and removes attachments without saving pending text edits', async () => {
+    const user = userEvent.setup();
+    const file = new File(['%PDF-1.7'], 'Príručka.pdf', { type: 'application/pdf' });
+    vi.mocked(uploadAdminMarketingAttachment).mockResolvedValueOnce({ id: 21, filename: file.name, fileSize: file.size });
+    vi.mocked(deleteAdminMarketingAttachment).mockResolvedValueOnce({ ok: true });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { container } = render(<MarketingEmailSection />);
+
+    const uploadButton = await screen.findByRole('button', { name: 'Pridať prílohy' });
+    const input = container.querySelector('input[type="file"]');
+    const openPicker = vi.spyOn(input, 'click');
+    try {
+      await user.click(uploadButton);
+      expect(openPicker).toHaveBeenCalledOnce();
+      const subject = screen.getByRole('textbox', { name: /predmet e-mailu/i });
+      fireEvent.change(subject, { target: { value: 'Rozpracovaný predmet' } });
+      await user.upload(input, file);
+      expect(await screen.findByText('Príručka.pdf')).toBeInTheDocument();
+      expect(uploadAdminMarketingAttachment).toHaveBeenCalledWith(7, file);
+
+      await user.click(screen.getByRole('button', { name: 'Odstrániť prílohu Príručka.pdf' }));
+      expect(await screen.findByText('Príloha bola odstránená.')).toBeInTheDocument();
+      expect(screen.queryByText('Príručka.pdf')).toBeNull();
+      expect(deleteAdminMarketingAttachment).toHaveBeenCalledWith(7, 21);
+      expect(subject).toHaveValue('Rozpracovaný predmet');
+      expect(updateAdminMarketingCampaign).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('explains why the attachment control is disabled for a sent campaign', async () => {
+    vi.mocked(loadAdminMarketingCampaign).mockResolvedValueOnce({ ...draftCampaign, status: 'completed' });
+    render(<MarketingEmailSection />);
+
+    expect(await screen.findByRole('button', { name: 'Pridať prílohy' })).toBeDisabled();
+    expect(screen.getByText(/Prílohy možno upravovať iba v koncepte/)).toBeVisible();
+  });
+
   it('shows the single consent-backed audience and a readable formatted preview', async () => {
     render(<MarketingEmailSection />);
 

@@ -57,6 +57,10 @@ const DEFAULT_CAMPAIGN = {
 };
 
 const EMPTY_AUDIENCE = { total: 0, active: 0, excluded: 0, guide: 0, discount: 0 };
+const ATTACHMENT_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.docx', '.xlsx', '.pptx', '.txt', '.csv'];
+const MAX_ATTACHMENT_FILES = 5;
+const MAX_ATTACHMENT_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENT_TOTAL_BYTES = 20 * 1024 * 1024;
 
 const formatDate = (value) => {
   if (!value) return '—';
@@ -81,13 +85,33 @@ const marketingErrorMessage = (error) => {
     marketing_campaign_locked: 'Odoslanú kampaň už nemožno upravovať.',
     marketing_campaign_already_queued: 'Táto kampaň už bola zaradená na odoslanie.',
     marketing_audience_empty: 'V databáze zatiaľ nie je žiadny aktívny odberateľ.',
+    marketing_attachment_required: 'Vybraný súbor je prázdny. Vyber súbor s obsahom.',
     marketing_attachment_too_large: 'Jeden súbor môže mať najviac 10 MB.',
     marketing_attachments_total_too_large: 'Prílohy spolu môžu mať najviac 20 MB.',
-    marketing_attachment_type_unsupported: 'Podporované sú PDF, obrázky, Word, Excel, PowerPoint, TXT a CSV.',
+    marketing_attachment_type_unsupported: 'Podporované formáty sú PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX, TXT a CSV.',
     marketing_attachment_invalid: 'Súbor sa nezhoduje so svojou príponou alebo je poškodený.',
     marketing_attachment_limit_reached: 'Ku kampani možno pridať najviac 5 príloh.',
   };
   return messages[error?.message] || 'Akciu sa nepodarilo dokončiť. Skús to, prosím, znova.';
+};
+
+const validateAttachmentSelection = (files, attachments) => {
+  if (attachments.length + files.length > MAX_ATTACHMENT_FILES) {
+    throw new Error('marketing_attachment_limit_reached');
+  }
+  for (const file of files) {
+    const extensionIndex = file.name.lastIndexOf('.');
+    if (extensionIndex < 1 || !ATTACHMENT_EXTENSIONS.includes(file.name.slice(extensionIndex).toLowerCase())) {
+      throw new Error('marketing_attachment_type_unsupported');
+    }
+    if (!file.size) throw new Error('marketing_attachment_required');
+    if (file.size > MAX_ATTACHMENT_FILE_BYTES) throw new Error('marketing_attachment_too_large');
+  }
+  const existingBytes = attachments.reduce((total, attachment) => total + attachment.fileSize, 0);
+  const selectedBytes = files.reduce((total, file) => total + file.size, 0);
+  if (existingBytes + selectedBytes > MAX_ATTACHMENT_TOTAL_BYTES) {
+    throw new Error('marketing_attachments_total_too_large');
+  }
 };
 
 const MarketingEmailSection = () => {
@@ -100,6 +124,7 @@ const MarketingEmailSection = () => {
   const [busyAction, setBusyAction] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const [announcementKind, setAnnouncementKind] = useState('info');
+  const [attachmentFeedback, setAttachmentFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [viewMode, setViewMode] = useState('compose');
   const [testEmail, setTestEmail] = useState('');
@@ -139,6 +164,7 @@ const MarketingEmailSection = () => {
       setDraft(campaign);
       setSelectedId(campaign.id);
       setIsDirty(false);
+      setAttachmentFeedback(null);
     }
   };
 
@@ -350,47 +376,59 @@ const MarketingEmailSection = () => {
     window.requestAnimationFrame(() => textarea.focus());
   };
 
+  const updateAttachments = (campaignId, update) => {
+    setDraft((current) => {
+      if (current?.id !== campaignId) return current;
+      const attachments = update(current.attachments || []);
+      return {
+        ...current,
+        attachments,
+        attachmentCount: attachments.length,
+        attachmentBytes: attachments.reduce((total, attachment) => total + attachment.fileSize, 0),
+      };
+    });
+  };
+
   const uploadAttachments = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (!files.length || !draft?.id) return;
+    const input = event.currentTarget;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length || draft?.status !== 'draft' || detailLoading) return;
     if (!beginAction('upload')) return;
-    setAnnouncement('');
+    setAttachmentFeedback(null);
     let uploadedCount = 0;
-    let savedBeforeUpload = false;
     const campaignId = draft.id;
     try {
-      await persistDraft({ announce: false });
-      savedBeforeUpload = true;
+      validateAttachmentSelection(files, draft.attachments || []);
       for (const file of files) {
-        await uploadAdminMarketingAttachment(campaignId, file);
+        const attachment = await uploadAdminMarketingAttachment(campaignId, file);
+        if (!attachment) throw new Error('marketing_attachment_upload_failed');
+        updateAttachments(campaignId, (current) => [...current, attachment]);
         uploadedCount += 1;
       }
-      setAnnouncement(files.length === 1 ? 'Príloha je pridaná.' : `${files.length} prílohy sú pridané.`);
-      setAnnouncementKind('success');
+      setAttachmentFeedback({ kind: 'success', message: files.length === 1
+        ? 'Príloha bola pridaná.'
+        : `Počet pridaných príloh: ${uploadedCount}.` });
     } catch (error) {
-      setAnnouncement(uploadedCount
+      setAttachmentFeedback({ kind: 'error', message: uploadedCount
         ? `${uploadedCount} z ${files.length} príloh sa podarilo pridať. ${marketingErrorMessage(error)}`
-        : marketingErrorMessage(error));
-      setAnnouncementKind('error');
+        : marketingErrorMessage(error) });
     } finally {
-      if (savedBeforeUpload || uploadedCount) await loadCampaign(campaignId);
       endAction();
-      if (uploadRef.current) uploadRef.current.value = '';
     }
   };
 
   const removeAttachment = async (attachment) => {
     if (!window.confirm(`Odstrániť prílohu „${attachment.filename}“?`)) return;
     if (!beginAction(`delete-${attachment.id}`)) return;
+    setAttachmentFeedback(null);
+    const campaignId = draft.id;
     try {
-      await persistDraft({ announce: false });
-      await deleteAdminMarketingAttachment(draft.id, attachment.id);
-      await loadCampaign(draft.id);
-      setAnnouncement('Príloha bola odstránená.');
-      setAnnouncementKind('success');
+      await deleteAdminMarketingAttachment(campaignId, attachment.id);
+      updateAttachments(campaignId, (current) => current.filter((item) => item.id !== attachment.id));
+      setAttachmentFeedback({ kind: 'success', message: 'Príloha bola odstránená.' });
     } catch (error) {
-      setAnnouncement(marketingErrorMessage(error));
-      setAnnouncementKind('error');
+      setAttachmentFeedback({ kind: 'error', message: marketingErrorMessage(error) });
     } finally {
       endAction();
     }
@@ -618,15 +656,22 @@ const MarketingEmailSection = () => {
                     </div>
                   </fieldset>
 
-                  <fieldset disabled={!isDraft || Boolean(busyAction)}>
+                  <fieldset disabled={!isDraft || Boolean(busyAction) || detailLoading}>
                     <legend>Prílohy</legend>
                     <div className="admin-marketing__attachments-heading">
-                      <p>Najviac 5 súborov, 10 MB na súbor a 20 MB spolu. PDF, obrázky, Word, Excel, PowerPoint, TXT alebo CSV.</p>
-                      <label className="admin-marketing__upload">
+                      <p>{isDraft
+                        ? 'Najviac 5 súborov, 10 MB na súbor a 20 MB spolu. PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX, TXT alebo CSV.'
+                        : 'Prílohy možno upravovať iba v koncepte. Otvor koncept alebo klikni na „Nový e-mail“.'}</p>
+                      <button type="button" className="admin-marketing__upload" onClick={() => uploadRef.current?.click()}>
                         <Paperclip size={17} aria-hidden="true" />{busyAction === 'upload' ? 'Nahrávam…' : 'Pridať prílohy'}
-                        <input ref={uploadRef} type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx,.txt,.csv" onChange={uploadAttachments} />
-                      </label>
+                      </button>
+                      <input ref={uploadRef} type="file" hidden multiple accept={ATTACHMENT_EXTENSIONS.join(',')} onChange={uploadAttachments} />
                     </div>
+                    {isDraft && attachmentFeedback && (
+                      <div className={`admin-marketing__announcement is-${attachmentFeedback.kind}`} role={attachmentFeedback.kind === 'error' ? 'alert' : 'status'}>
+                        {attachmentFeedback.message}
+                      </div>
+                    )}
                     <ul className="admin-marketing__attachments">
                       {(draft.attachments || []).map((attachment) => (
                         <li key={attachment.id}>
@@ -634,7 +679,7 @@ const MarketingEmailSection = () => {
                           <button type="button" onClick={() => removeAttachment(attachment)} disabled={busyAction === `delete-${attachment.id}`} aria-label={`Odstrániť prílohu ${attachment.filename}`}><Trash2 size={16} /></button>
                         </li>
                       ))}
-                      {!draft.attachments?.length && <li className="is-empty">Bez príloh — e-mail môžeš odoslať aj bez nich.</li>}
+                      {!draft.attachments?.length && <li className="is-empty">{isDraft ? 'Bez príloh — e-mail môžeš odoslať aj bez nich.' : 'Bez príloh.'}</li>}
                     </ul>
                   </fieldset>
 
