@@ -34,6 +34,7 @@ import {
   queueAdminMarketingCampaign,
   retryAdminMarketingCampaign,
   sendAdminMarketingTest,
+  syncAdminMarketingBroadcasts,
   updateAdminMarketingCampaign,
   uploadAdminMarketingAttachment,
 } from '../../api/client';
@@ -84,13 +85,22 @@ const marketingErrorMessage = (error) => {
     marketing_campaign_invalid: 'Skontroluj označené polia.',
     marketing_campaign_locked: 'Odoslanú kampaň už nemožno upravovať.',
     marketing_campaign_already_queued: 'Táto kampaň už bola zaradená na odoslanie.',
-    marketing_audience_empty: 'V databáze zatiaľ nie je žiadny aktívny odberateľ.',
+    marketing_audience_empty: 'V databáze ani v Resende zatiaľ nie je žiadny aktívny odberateľ.',
     marketing_attachment_required: 'Vybraný súbor je prázdny. Vyber súbor s obsahom.',
     marketing_attachment_too_large: 'Jeden súbor môže mať najviac 10 MB.',
     marketing_attachments_total_too_large: 'Prílohy spolu môžu mať najviac 20 MB.',
     marketing_attachment_type_unsupported: 'Podporované formáty sú PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX, TXT a CSV.',
     marketing_attachment_invalid: 'Súbor sa nezhoduje so svojou príponou alebo je poškodený.',
     marketing_attachment_limit_reached: 'Ku kampani možno pridať najviac 5 príloh.',
+    marketing_broadcasts_not_configured: 'Resend Broadcasts zatiaľ nie sú nastavené. Skontroluj nastavenie odosielania.',
+    marketing_broadcast_attachments_unsupported: 'Newsletter cez Resend Broadcasts nemôže obsahovať prílohy. Pridaj súbor na web a vlož odkaz.',
+    marketing_broadcast_sync_failed: 'Odberateľov sa nepodarilo zosynchronizovať s Resendom. Skús to, prosím, znova.',
+    marketing_broadcast_create_failed: 'Kampaň sa nepodarilo pripraviť v Resende. Skontroluj obsah a skús to znova.',
+    marketing_broadcast_draft_unavailable: 'Koncept kampane v Resende už nie je dostupný. Vytvor nový koncept a odošli ho znova.',
+    marketing_broadcast_sync_busy: 'Synchronizácia odberateľov ešte prebieha. Skús to o chvíľu znova.',
+    marketing_broadcast_submit_rejected: 'Resend kampaň neprijal. Skontroluj publikum a obsah, potom skús odoslanie znova.',
+    marketing_broadcast_send_unconfirmed: 'Resend nepotvrdil odoslanie kampane. Skontroluj jej stav priamo v Resende pred ďalším pokusom.',
+    marketing_broadcast_legacy_paused: 'Táto staršia kampaň je pozastavená. Vytvor nový newsletter cez Resend Broadcasts.',
   };
   return messages[error?.message] || 'Akciu sa nepodarilo dokončiť. Skús to, prosím, znova.';
 };
@@ -116,6 +126,7 @@ const validateAttachmentSelection = (files, attachments) => {
 
 const MarketingEmailSection = () => {
   const [audience, setAudience] = useState(EMPTY_AUDIENCE);
+  const [broadcasts, setBroadcasts] = useState(null);
   const [campaigns, setCampaigns] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -193,6 +204,7 @@ const MarketingEmailSection = () => {
       const data = await loadAdminMarketingWorkspace();
       setAudience(data.audience || EMPTY_AUDIENCE);
       setCampaigns(data.campaigns || []);
+      setBroadcasts(data.broadcasts ?? null);
       const targetId = keepSelection && selectedId && data.campaigns.some((item) => item.id === selectedId)
         ? selectedId
         : data.campaigns[0]?.id || null;
@@ -231,6 +243,7 @@ const MarketingEmailSection = () => {
         const data = await loadAdminMarketingWorkspace();
         setAudience(data.audience || EMPTY_AUDIENCE);
         setCampaigns(data.campaigns || []);
+        setBroadcasts(data.broadcasts ?? null);
         const selected = data.campaigns.find((campaign) => campaign.id === selectedId);
         if (selected && selected.status !== 'draft') {
           const detail = await loadAdminMarketingCampaign(selected.id);
@@ -476,6 +489,22 @@ const MarketingEmailSection = () => {
     loadWorkspace();
   };
 
+  const syncBroadcastAudience = async () => {
+    if (!beginAction('sync')) return;
+    setAnnouncement('');
+    try {
+      const result = await syncAdminMarketingBroadcasts();
+      setAudience(result.audience || EMPTY_AUDIENCE);
+      setAnnouncement(`Publikum bolo zosynchronizované s Resendom. Aktívnych odberateľov: ${result.sync?.subscribed ?? result.audience?.active ?? 0}.`);
+      setAnnouncementKind('success');
+    } catch (error) {
+      setAnnouncement(marketingErrorMessage(error));
+      setAnnouncementKind('error');
+    } finally {
+      endAction();
+    }
+  };
+
   const queueCampaign = async () => {
     if (!beginAction('queue')) return;
     try {
@@ -483,7 +512,9 @@ const MarketingEmailSection = () => {
       replaceCampaign(campaign);
       setSendDialogOpen(false);
       setSendConfirmation('');
-      setAnnouncement(`Kampaň je vo fronte pre ${campaign.audienceCount} aktívnych odberateľov.`);
+      setAnnouncement(campaign.broadcastId
+        ? `Kampaň bola odovzdaná Resendu pre ${campaign.audienceCount} aktívnych odberateľov.`
+        : `Kampaň je vo fronte pre ${campaign.audienceCount} aktívnych odberateľov.`);
       setAnnouncementKind('success');
       await loadWorkspace();
     } catch (error) {
@@ -515,6 +546,10 @@ const MarketingEmailSection = () => {
     return Math.min(100, Math.round(((draft.sentCount + draft.failedCount + draft.skippedCount) / draft.audienceCount) * 100));
   }, [draft]);
   const isDraft = draft?.status === 'draft';
+  const broadcastsConfigured = broadcasts?.configured === true;
+  const broadcastsPendingConfig = broadcasts?.configured === false;
+  const hasAttachments = Boolean(draft?.attachments?.length);
+  const broadcastAccepted = Boolean(draft?.broadcastId);
 
   return (
     <div className="admin-marketing">
@@ -522,13 +557,20 @@ const MarketingEmailSection = () => {
         <div>
           <span className="admin-marketing__eyebrow">Komunikácia s komunitou</span>
           <h1>Marketingové e-maily</h1>
-          <p>Vytvor pekný newsletter, pošli si test a bezpečne ho odošli všetkým aktívnym odberateľom.</p>
+          <p>{broadcastsConfigured
+            ? 'Newslettery odosiela Resend Broadcasts, takže kapacita objednávok a doručenia produktov ostáva voľná.'
+            : broadcastsPendingConfig
+              ? 'Resend Broadcasts čaká na dokončenie nastavenia. Koncepty a testy môžeš pripravovať, ostré odoslanie je zatiaľ vypnuté.'
+            : 'Vytvor pekný newsletter, pošli si test a bezpečne ho odošli všetkým aktívnym odberateľom.'}</p>
         </div>
         <div className="admin-marketing__header-actions">
           <span className="admin-marketing__sender"><MailCheck size={17} aria-hidden="true" />marketing@zajkologia.com</span>
           <button type="button" className="is-secondary" onClick={refreshWorkspace} disabled={loading || Boolean(busyAction)}>
             <RefreshCw size={17} aria-hidden="true" />Obnoviť
           </button>
+          {broadcastsConfigured && <button type="button" className="is-secondary" onClick={syncBroadcastAudience} disabled={Boolean(busyAction)}>
+            <RefreshCw size={17} aria-hidden="true" />{busyAction === 'sync' ? 'Synchronizujem…' : 'Synchronizovať odberateľov'}
+          </button>}
           <button type="button" className="is-primary" onClick={createCampaign} disabled={Boolean(busyAction)}>
             <Plus size={17} aria-hidden="true" />Nový e-mail
           </button>
@@ -571,7 +613,7 @@ const MarketingEmailSection = () => {
                 <strong>{campaign.name || 'Bez názvu'}</strong>
                 <span>{campaign.subject || 'Bez predmetu'}</span>
                 <small>{formatDate(campaign.updatedAt)}</small>
-                {campaign.status !== 'draft' && <small>{campaign.sentCount}/{campaign.audienceCount} odoslaných</small>}
+                {campaign.status !== 'draft' && <small>{campaign.broadcastId ? 'Odovzdané Resendu' : `${campaign.sentCount}/${campaign.audienceCount} odoslaných`}</small>}
               </button>
             ))}
           </div>
@@ -582,7 +624,7 @@ const MarketingEmailSection = () => {
             <div className="admin-marketing__editor-empty">
               <Megaphone size={36} aria-hidden="true" />
               <h2>Priprav prvý newsletter</h2>
-              <p>Vytvor koncept, uprav obsah, pridaj prílohy a najprv si pošli test.</p>
+              <p>{broadcastsConfigured ? 'Vytvor koncept, pridaj odkazy na súbory a najprv si pošli test.' : 'Vytvor koncept, uprav obsah, pridaj prílohy a najprv si pošli test.'}</p>
               <button type="button" className="is-primary" onClick={createCampaign} disabled={Boolean(busyAction)}><Plus size={17} />Nový e-mail</button>
             </div>
           ) : (
@@ -600,15 +642,17 @@ const MarketingEmailSection = () => {
 
               {!isDraft && (
                 <section className="admin-marketing__delivery-status" aria-label="Stav odosielania">
-                  <div><span>Priebeh odosielania</span><strong>{progress}%</strong></div>
+                  <div><span>{broadcastAccepted ? 'Odovzdanie Resendu' : 'Priebeh odosielania'}</span><strong>{broadcastAccepted ? 'Prijaté' : `${progress}%`}</strong></div>
                   <div className="admin-marketing__progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
+                  {broadcastAccepted && <p>Resend prevzal kampaň. Stav doručenia sleduj v jeho prehľade kampaní.</p>}
                   <dl>
                     <div><dt>Publikum</dt><dd>{draft.audienceCount}</dd></div>
-                    <div><dt>Odoslané</dt><dd>{draft.sentCount}</dd></div>
+                    <div><dt>{broadcastAccepted ? 'Odovzdané Resendu' : 'Odoslané'}</dt><dd>{broadcastAccepted ? 'Áno' : draft.sentCount}</dd></div>
                     <div><dt>Vynechané</dt><dd>{draft.skippedCount}</dd></div>
                     <div><dt>Chyby</dt><dd>{draft.failedCount}</dd></div>
                   </dl>
-                  {draft.status === 'completed_with_errors' && <button type="button" className="is-secondary" onClick={retryCampaign} disabled={busyAction === 'retry'}><RotateCcw size={16} />Skúsiť chyby znova</button>}
+                  {draft.broadcastError && <p role="alert">{marketingErrorMessage({ message: draft.broadcastError })}</p>}
+                  {draft.status === 'completed_with_errors' && <button type="button" className="is-secondary" onClick={retryCampaign} disabled={busyAction === 'retry' || draft.retryable === false}><RotateCcw size={16} />Skúsiť chyby znova</button>}
                 </section>
               )}
 
@@ -659,13 +703,19 @@ const MarketingEmailSection = () => {
                   <fieldset disabled={!isDraft || Boolean(busyAction) || detailLoading}>
                     <legend>Prílohy</legend>
                     <div className="admin-marketing__attachments-heading">
-                      <p>{isDraft
+                      <p>{broadcastsConfigured
+                        ? hasAttachments
+                          ? 'Táto staršia príloha sa cez Resend Broadcasts neodošle. Odstráň ju a vlož odkaz na súbor priamo do textu alebo tlačidla.'
+                          : 'Resend Broadcasts prílohy nepodporuje. Súbor pridaj na web a vlož odkaz priamo do textu alebo tlačidla.'
+                        : isDraft
                         ? 'Najviac 5 súborov, 10 MB na súbor a 20 MB spolu. PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX, TXT alebo CSV.'
                         : 'Prílohy možno upravovať iba v koncepte. Otvor koncept alebo klikni na „Nový e-mail“.'}</p>
-                      <button type="button" className="admin-marketing__upload" onClick={() => uploadRef.current?.click()}>
-                        <Paperclip size={17} aria-hidden="true" />{busyAction === 'upload' ? 'Nahrávam…' : 'Pridať prílohy'}
-                      </button>
-                      <input ref={uploadRef} type="file" hidden multiple accept={ATTACHMENT_EXTENSIONS.join(',')} onChange={uploadAttachments} />
+                      {!broadcastsConfigured && <>
+                        <button type="button" className="admin-marketing__upload" onClick={() => uploadRef.current?.click()}>
+                          <Paperclip size={17} aria-hidden="true" />{busyAction === 'upload' ? 'Nahrávam…' : 'Pridať prílohy'}
+                        </button>
+                        <input ref={uploadRef} type="file" hidden multiple accept={ATTACHMENT_EXTENSIONS.join(',')} onChange={uploadAttachments} />
+                      </>}
                     </div>
                     {isDraft && attachmentFeedback && (
                       <div className={`admin-marketing__announcement is-${attachmentFeedback.kind}`} role={attachmentFeedback.kind === 'error' ? 'alert' : 'status'}>
@@ -706,12 +756,14 @@ const MarketingEmailSection = () => {
 
               {isDraft && (
                 <section className="admin-marketing__send-panel" aria-labelledby="marketing-send-title">
-                  <div><span>Posledná kontrola</span><h3 id="marketing-send-title">Odporúčame najprv poslať test</h3><p>Test ide iba na zadanú adresu. Ostré odoslanie vytvorí nemenný zoznam aktívnych odberateľov a odhlásených automaticky vynechá.</p></div>
+                  <div><span>Posledná kontrola</span><h3 id="marketing-send-title">Odporúčame najprv poslať test</h3><p>{broadcastsConfigured
+                    ? 'Test ide iba na zadanú adresu a spotrebuje jeden štandardný e-mail. Pravidelné newslettery používajú Resend Broadcasts a tento limit nemíňajú.'
+                    : 'Test ide iba na zadanú adresu. Ostré odoslanie vytvorí nemenný zoznam aktívnych odberateľov a odhlásených automaticky vynechá.'}</p></div>
                   <form onSubmit={sendTest}>
                     <label htmlFor="marketing-test-email">Testovací e-mail</label>
                     <div><input id="marketing-test-email" type="email" value={testEmail} onChange={(event) => setTestEmail(event.target.value)} placeholder="tvoj@email.sk" required /><button type="submit" className="is-secondary" disabled={Boolean(busyAction)}><MailCheck size={17} />{busyAction === 'test' ? 'Posielam…' : 'Poslať test'}</button></div>
                   </form>
-                  <button type="button" className="admin-marketing__send-live" onClick={openSendDialog} disabled={Boolean(busyAction) || audience.active === 0}><Send size={18} />Odoslať {audience.active} odberateľom</button>
+                  <button type="button" className="admin-marketing__send-live" onClick={openSendDialog} disabled={Boolean(busyAction) || audience.active === 0 || broadcastsPendingConfig || (broadcastsConfigured && hasAttachments)}><Send size={18} />Odoslať {audience.active} odberateľom</button>
                 </section>
               )}
             </>
@@ -725,7 +777,7 @@ const MarketingEmailSection = () => {
             <button type="button" className="admin-marketing__dialog-close" onClick={() => setSendDialogOpen(false)} disabled={busyAction === 'queue'} aria-label="Zavrieť"><X size={19} /></button>
             <div className="admin-marketing__dialog-icon"><Send size={22} aria-hidden="true" /></div>
             <h2 id="marketing-dialog-title">Odoslať ostrú kampaň?</h2>
-            <p><strong>{draft.subject}</strong> sa zaradí do fronty pre aktuálne aktívnych odberateľov. Každý dostane vlastný odhlasovací odkaz.</p>
+            <p><strong>{draft.subject}</strong> sa {broadcastsConfigured ? 'odošle cez Resend Broadcasts aktuálnym súhlasiacim odberateľom.' : 'zaradí do fronty pre aktuálne aktívnych odberateľov.'} Každý dostane vlastný odhlasovací odkaz.</p>
             <dl><div><dt>Aktívne publikum</dt><dd>{audience.active}</dd></div><div><dt>Prílohy</dt><dd>{draft.attachmentCount || 0}</dd></div><div><dt>Odosielateľ</dt><dd>marketing@zajkologia.com</dd></div></dl>
             <label htmlFor="marketing-send-confirmation">Pre potvrdenie napíš <strong>ODOSLAŤ</strong></label>
             <input ref={sendDialogInputRef} id="marketing-send-confirmation" value={sendConfirmation} onChange={(event) => setSendConfirmation(event.target.value.toUpperCase())} autoComplete="off" />

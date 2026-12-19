@@ -9,6 +9,7 @@ import {
   loadAdminMarketingWorkspace,
   queueAdminMarketingCampaign,
   sendAdminMarketingTest,
+  syncAdminMarketingBroadcasts,
   updateAdminMarketingCampaign,
   uploadAdminMarketingAttachment,
 } from '../../api/client';
@@ -22,6 +23,7 @@ vi.mock('../../api/client', () => ({
   queueAdminMarketingCampaign: vi.fn(),
   retryAdminMarketingCampaign: vi.fn(),
   sendAdminMarketingTest: vi.fn(),
+  syncAdminMarketingBroadcasts: vi.fn(),
   updateAdminMarketingCampaign: vi.fn(),
   uploadAdminMarketingAttachment: vi.fn(),
 }));
@@ -141,6 +143,66 @@ describe('MarketingEmailSection', () => {
     expect(updateAdminMarketingCampaign).toHaveBeenCalledWith(7, expect.objectContaining({
       subject: 'Novinky pre tvojho králika',
     }));
+  });
+
+  it('syncs the consent-backed audience and prevents Broadcasts with legacy attachments', async () => {
+    vi.mocked(loadAdminMarketingWorkspace).mockResolvedValue({
+      audience: { total: 15, active: 12, excluded: 3, guide: 7, discount: 5 },
+      broadcasts: { configured: true },
+      campaigns: [{ ...draftCampaign, attachments: [{ id: 9, filename: 'Príručka.pdf', fileSize: 20 }] }],
+    });
+    vi.mocked(loadAdminMarketingCampaign).mockResolvedValue({
+      ...draftCampaign,
+      attachments: [{ id: 9, filename: 'Príručka.pdf', fileSize: 20 }],
+    });
+    vi.mocked(syncAdminMarketingBroadcasts).mockResolvedValue({
+      audience: { total: 15, active: 12, excluded: 3, guide: 7, discount: 5 },
+      sync: { subscribed: 12 },
+    });
+    const user = userEvent.setup();
+    render(<MarketingEmailSection />);
+
+    expect(await screen.findByText(/kapacita objednávok a doručenia produktov ostáva voľná/i)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Pridať prílohy' })).toBeNull();
+    expect(screen.getByText(/staršia príloha sa cez Resend Broadcasts neodošle/i)).toBeVisible();
+    expect(screen.getByRole('button', { name: /odoslať 12 odberateľom/i })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /synchronizovať odberateľov/i }));
+    await waitFor(() => expect(syncAdminMarketingBroadcasts).toHaveBeenCalledOnce());
+    expect(screen.getByText(/publikum bolo zosynchronizované s Resendom/i)).toBeVisible();
+  });
+
+  it('keeps drafts and tests available while Broadcasts await configuration', async () => {
+    vi.mocked(loadAdminMarketingWorkspace).mockResolvedValue({
+      audience: { total: 15, active: 12, excluded: 3, guide: 7, discount: 5 },
+      broadcasts: { configured: false },
+      campaigns: [draftCampaign],
+    });
+    render(<MarketingEmailSection />);
+
+    expect(await screen.findByText(/ostré odoslanie je zatiaľ vypnuté/i)).toBeVisible();
+    expect(screen.getByRole('button', { name: /poslať test/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /odoslať 12 odberateľom/i })).toBeDisabled();
+  });
+
+  it('labels an accepted Broadcast as submitted to Resend instead of delivered', async () => {
+    const acceptedCampaign = {
+      ...draftCampaign,
+      status: 'completed',
+      audienceCount: 12,
+      broadcastId: 'broadcast_123',
+      retryable: false,
+    };
+    vi.mocked(loadAdminMarketingWorkspace).mockResolvedValue({
+      audience: { total: 15, active: 12, excluded: 3, guide: 7, discount: 5 },
+      broadcasts: { configured: true },
+      campaigns: [acceptedCampaign],
+    });
+    vi.mocked(loadAdminMarketingCampaign).mockResolvedValue(acceptedCampaign);
+    render(<MarketingEmailSection />);
+
+    expect(await screen.findByText(/Resend prevzal kampaň/i)).toBeVisible();
+    expect(screen.getAllByText('Odovzdané Resendu').length).toBeGreaterThan(0);
   });
 
   it('keeps campaign selection locked while an async save is in flight', async () => {

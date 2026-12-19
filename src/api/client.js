@@ -171,6 +171,20 @@ export const loadAdminMarketingWorkspace = async () => {
     return {
         audience: data?.audience || { total: 0, active: 0, excluded: 0, guide: 0, discount: 0 },
         campaigns: data?.campaigns || [],
+        // A missing field means an older backend is still deployed. Preserve its
+        // existing delivery flow until the Broadcasts-aware backend is live.
+        broadcasts: data?.broadcasts ?? null,
+    };
+};
+
+export const syncAdminMarketingBroadcasts = async () => {
+    const data = await apiFetch('/api/marketing/admin/sync', {
+        method: 'POST',
+        body: JSON.stringify({}),
+    });
+    return {
+        audience: data?.audience || { total: 0, active: 0, excluded: 0, guide: 0, discount: 0 },
+        sync: data?.sync || { subscribed: 0 },
     };
 };
 
