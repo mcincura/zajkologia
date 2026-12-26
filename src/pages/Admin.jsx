@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Ban, Check, Download, FileText, Megaphone, Package, PackageCheck, RefreshCw, Send, ShieldCheck, Tag, UsersRound } from 'lucide-react';
+import { Ban, Check, Download, FileText, Megaphone, MessageCircleMore, Package, PackageCheck, RefreshCw, Send, ShieldCheck, Tag, UsersRound } from 'lucide-react';
+import { useChatInbox } from '../chat/useChatInbox';
+import { chatSessionExpired } from '../chat/chatApi';
 import MarkdownContent from '../components/MarkdownContent';
 import { apiFetch, apiUrl, mapPostFromApi } from '../api/client';
 import ProductCmsSection from './admin/ProductCmsSection';
@@ -16,6 +18,9 @@ import {
     getOrderHasPhysicalItems,
     REFUND_CATEGORY_OPTIONS,
 } from '../utils/adminRefunds';
+
+const ChatInbox = React.lazy(() => import('../chat/ChatInbox'));
+const chatEnabled = import.meta.env.VITE_CHAT_ENABLED !== 'false';
 
 const slugify = (value) => {
     return (value || '')
@@ -157,6 +162,7 @@ const Admin = ({ section = 'orders' }) => {
     const [ordersLoading, setOrdersLoading] = useState(false);
     const [ordersError, setOrdersError] = useState('');
     const postEditorRef = useRef(null);
+    const adminChannel = useRef(null);
     const sortedOrders = useMemo(() => [...orders].sort((a, b) =>
         Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)) ||
         (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) ||
@@ -174,7 +180,9 @@ const Admin = ({ section = 'orders' }) => {
     const isPostsSection = section === 'posts';
     const isMembershipSection = section === 'membership';
     const isMarketingSection = section === 'marketing';
-    const isWideAdminSection = isMembershipSection || isCouponsSection || isMarketingSection;
+    const isChatSection = section === 'chat' && chatEnabled;
+    const chat = useChatInbox(chatEnabled && isAuthenticated && !authLoading, isChatSection);
+    const isWideAdminSection = isMembershipSection || isCouponsSection || isMarketingSection || isChatSection;
     const orderStats = useMemo(() => {
         const paidOrders = orders.filter((order) => ['paid', 'fulfilled'].includes(order.status));
         const physicalToShip = orders.filter((order) =>
@@ -254,6 +262,30 @@ const Admin = ({ section = 'orders' }) => {
         setSelectedId(null);
         setOrders([]);
     };
+
+    useEffect(() => {
+        if (!chatEnabled || !isAuthenticated) return;
+        const expire = () => {
+            setIsAuthenticated(false);
+            setUsername('');
+            resetAdminState();
+            setStatus('Prihlásenie vypršalo. Prihláste sa znova.');
+        };
+        window.addEventListener(chatSessionExpired, expire);
+        try {
+            if (typeof BroadcastChannel === 'function') {
+                adminChannel.current = new BroadcastChannel('zajkologia-admin-session');
+                adminChannel.current.onmessage = event => {
+                    if (event.data === 'logout') expire();
+                };
+            }
+        } catch { /* The next chat request also detects an expired session. */ }
+        return () => {
+            window.removeEventListener(chatSessionExpired, expire);
+            adminChannel.current?.close();
+            adminChannel.current = null;
+        };
+    }, [isAuthenticated]);
 
     const toggleOrderCompletion = async (order) => {
         setBusy(true);
@@ -363,6 +395,7 @@ const Admin = ({ section = 'orders' }) => {
         setBusy(true);
         try {
             await apiFetch('/api/auth/logout', { method: 'POST' });
+            adminChannel.current?.postMessage('logout');
         } finally {
             setBusy(false);
             setIsAuthenticated(false);
@@ -797,7 +830,7 @@ const Admin = ({ section = 'orders' }) => {
 
     return (
         <div
-            className={`container admin-page-layout ${isWideAdminSection ? 'is-membership' : ''}`}
+            className={`container admin-page-layout ${isWideAdminSection ? 'is-membership' : ''} ${isChatSection ? 'is-chat' : ''}`}
             style={{
                 display: 'grid',
                 gridTemplateColumns: isWideAdminSection ? '260px minmax(0, 1fr)' : '320px minmax(0, 1fr)',
@@ -827,6 +860,17 @@ const Admin = ({ section = 'orders' }) => {
                         <PackageCheck size={18} strokeWidth={2.4} />
                         Orders
                     </NavLink>
+                    {chatEnabled && (
+                        <NavLink to="/admin/chat" style={adminNavLinkStyle}>
+                            <MessageCircleMore size={18} strokeWidth={2.4} />
+                            Chat
+                            {chat.unreadCount > 0 && (
+                                <span style={{ marginLeft: 'auto', borderRadius: 16, padding: '1px 8px', fontSize: 13, background: '#872f4e', color: 'white' }}>
+                                    {chat.unreadCount > 99 ? '99+' : chat.unreadCount}
+                                </span>
+                            )}
+                        </NavLink>
+                    )}
                     <NavLink to="/admin/coupons" style={adminNavLinkStyle}>
                         <Tag size={18} strokeWidth={2.4} />
                         Coupons
@@ -929,7 +973,7 @@ const Admin = ({ section = 'orders' }) => {
                             </button>
                         ))}
                     </div>
-                ) : isMembershipSection ? (
+                ) : isChatSection ? null : isMembershipSection ? (
                     <div style={{
                         border: '1px solid #eee',
                         borderRadius: '10px',
@@ -980,7 +1024,8 @@ const Admin = ({ section = 'orders' }) => {
                 background: 'white',
                 borderRadius: 'var(--radius)',
                 boxShadow: 'var(--shadow)',
-                padding: '1rem'
+                padding: isChatSection ? 0 : '1rem',
+                minWidth: 0
             }}>
                 {isOrdersSection ? (
                     <>
@@ -1537,6 +1582,10 @@ const Admin = ({ section = 'orders' }) => {
                     </div>
                 </div>
                     </>
+                ) : isChatSection ? (
+                    <React.Suspense fallback={<p role="status" style={{ padding: 20 }}>Načítavam chat…</p>}>
+                        <ChatInbox inbox={chat} />
+                    </React.Suspense>
                 ) : isCouponsSection ? (
                     <AdminCouponsSection />
                 ) : isMarketingSection ? (

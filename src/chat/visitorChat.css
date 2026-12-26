@@ -1,0 +1,115 @@
+.zc-launcher {
+  position: fixed;
+  z-index: 81;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 250, 244, 0.3);
+  border-radius: 999px;
+  background: #341320;
+  color: #fffaf4;
+  font-size: 0.94rem;
+  font-weight: 750;
+  box-shadow: 0 8px 26px rgba(52, 19, 32, 0.23), 0 2px 6px rgba(52, 19, 32, 0.09);
+  transition: background-color 140ms ease, transform 160ms ease;
+}
+
+.zc-launcher:hover {
+  background: #552439;
+  transform: translateY(-2px);
+}
+
+.zc-launcher:active {
+  transform: scale(0.97);
+}
+
+.zc-launcher:focus-visible {
+  outline: 3px solid #fffaf4;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px #7f4855;
+}
+
+.zc-launcher:disabled {
+  cursor: progress;
+}
+
+.zc-launcher:disabled svg {
+  animation: zc-launcher-load 900ms linear infinite;
+}
+
+@keyframes zc-launcher-load {
+  to { transform: rotate(360deg); }
+}
+
+.zc-launcher strong {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 2px solid #fffaf4;
+  border-radius: 999px;
+  color: #341320;
+  background: #ffba91;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.zc-launcher-error {
+  position: fixed;
+  z-index: 81;
+  bottom: 88px;
+  right: 12px;
+  max-width: min(268px, 85vw);
+  background: #fffaf4;
+  padding: 1rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(52, 19, 32, 0.13);
+  font-size: 0.88rem;
+}
+
+.zc-launcher-error a {
+  text-decoration: underline;
+}
+
+.zc-launcher-error button {
+  display: block;
+  background: #341320;
+  color: #fffaf4;
+  padding: 10px 18px;
+  margin-top: 12px;
+  border-radius: 999px;
+}
+
+@media (max-width: 700px) {
+  .zc-launcher {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
+
+  .zc-launcher > span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-launcher,
+  .zc-launcher:hover,
+  .zc-launcher:active,
+  .zc-launcher:disabled svg {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

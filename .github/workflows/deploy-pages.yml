@@ -51,6 +51,7 @@ jobs:
         env:
           VITE_SEO_API_BASE_URL: ${{ vars.VITE_SEO_API_BASE_URL || 'https://zajky.zentrobot.io' }}
           VITE_MEMBERSHIP_PUBLIC: ${{ vars.VITE_MEMBERSHIP_PUBLIC || 'false' }}
+          VITE_CHAT_ENABLED: ${{ vars.VITE_CHAT_ENABLED || 'true' }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

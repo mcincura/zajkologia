@@ -66,6 +66,9 @@ function App() {
               <Route path="odstupenie-od-zmluvy" element={<WithdrawalRequest />} />
               <Route path="admin" element={<Navigate to="/admin/orders" replace />} />
               <Route path="admin/orders" element={<Admin section="orders" />} />
+              {import.meta.env.VITE_CHAT_ENABLED !== 'false' && (
+                <Route path="admin/chat" element={<Admin section="chat" />} />
+              )}
               <Route path="admin/coupons" element={<Admin section="coupons" />} />
               <Route path="admin/marketing" element={<Admin section="marketing" />} />
               <Route path="admin/products" element={<Admin section="products" />} />

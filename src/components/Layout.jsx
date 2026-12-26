@@ -1,11 +1,16 @@
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
 import WelcomeDiscountTokenSync from './WelcomeDiscountTokenSync';
 import AttributionTracker from './AttributionTracker';
+import VisitorChat from '../chat/VisitorChat';
 
 const Layout = () => {
+    const { pathname } = useLocation();
+    const showChat = import.meta.env.VITE_CHAT_ENABLED !== 'false'
+        && !/^\/(admin|checkout|downloads)(\/|$)/i.test(pathname);
+
     return (
         <div style={{
             display: 'flex',
@@ -19,6 +24,7 @@ const Layout = () => {
                 <Outlet />
             </main>
             <Footer />
+            {showChat && <VisitorChat />}
         </div>
     );
 };
