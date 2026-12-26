@@ -886,22 +886,27 @@ async function main() {
     )
   );
 
-  await writeRoute(
-    '/admin',
-    renderPage(
-      templateHtml,
-      headTags,
-      {
-        title: ADMIN_TITLE,
-        description: ADMIN_DESCRIPTION,
-        canonical: routeUrl('/admin'),
-        image: DEFAULT_IMAGE,
-        type: 'website',
-        extraMeta: ['<meta name="robots" content="noindex,nofollow" />'],
-      },
-      adminBody()
-    )
-  );
+  // Serve a direct inbox visit with the admin shell, including its noindex policy.
+  const adminRoutes = ['/admin'];
+  if (process.env.VITE_CHAT_ENABLED !== 'false') adminRoutes.push('/admin/chat');
+  for (const route of adminRoutes) {
+    await writeRoute(
+      route,
+      renderPage(
+        templateHtml,
+        headTags,
+        {
+          title: ADMIN_TITLE,
+          description: ADMIN_DESCRIPTION,
+          canonical: routeUrl(route),
+          image: DEFAULT_IMAGE,
+          type: 'website',
+          extraMeta: ['<meta name="robots" content="noindex,nofollow" />'],
+        },
+        adminBody()
+      )
+    );
+  }
 
   await writeSitemap(posts, products);
   await writeRobots();
