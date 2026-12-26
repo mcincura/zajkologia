@@ -1,0 +1,72 @@
+.zi-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: #713149;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.zi-install-btn, .zi-install-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #e8cfd1;
+  border-radius: 12px;
+  background: #fff8f6;
+  color: #713149;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.zi-install-btn { white-space: nowrap; }
+.zi-install-btn svg, .zi-install-dialog svg { flex: none; }
+.zi-install-btn:hover, .zi-install-dialog button:hover { background: #f9e9e5; }
+.zi-install button:focus-visible { outline: 3px solid #995969; outline-offset: 2px; }
+.zi-install button:disabled { opacity: .65; cursor: wait; }
+.zi-push-btn[data-state=on] { border-color: #cee3d7; color: #315d43; background: #eff8f2; }
+.zi-install .zi-push-btn:not(:first-child) { width: 44px; padding: 0; }
+.zi-install .zi-push-btn:not(:first-child) span { display: none; }
+
+.zi-install-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(390px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #493038;
+  font: 400 .94rem/1.5 var(--font-main);
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 16px 70px #260c1a33;
+}
+.zi-install-dialog::backdrop { background: #260c1a73; }
+.zi-install-dialog > div { display: grid; gap: 16px; padding: 20px; }
+.zi-install-dialog header { display: flex; align-items: center; gap: 12px; }
+.zi-install-dialog img { border-radius: 11px; }
+.zi-install-dialog .zi-install-qr { justify-self: center; image-rendering: pixelated; }
+.zi-install-desktop { color: #713149; text-align: center; font-weight: 700; text-decoration: underline; }
+.zi-install-dialog h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.025em; }
+.zi-install-dialog .zi-install-close {
+  width: 44px;
+  flex: none;
+  padding: 0;
+  margin: 0 -8px 0 auto;
+  background: transparent;
+  border-color: transparent;
+}
+.zi-install-dialog ol { list-style: none; display: grid; gap: 14px; }
+.zi-install-dialog li { display: flex; gap: 12px; align-items: flex-start; }
+.zi-install-dialog li svg { color: #8a3c55; margin-top: 2px; }
+.zi-install-dialog p { margin: 0; color: #6b515b; }
+.zi-install-dialog .zi-install-primary { background: #793149; color: white; border-color: transparent; }
+.zi-install-dialog .zi-install-primary:hover { background: #5e2337; }
+.zi-install-dialog .zi-install-secondary { background: transparent; }

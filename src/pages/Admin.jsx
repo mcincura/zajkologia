@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Ban, Check, Download, FileText, Megaphone, MessageCircleMore, Package, PackageCheck, RefreshCw, Send, ShieldCheck, Tag, UsersRound } from 'lucide-react';
 import { useChatInbox } from '../chat/useChatInbox';
 import { chatSessionExpired } from '../chat/chatApi';
+import ChatInstall from '../chat/ChatInstall';
 import MarkdownContent from '../components/MarkdownContent';
 import { apiFetch, apiUrl, mapPostFromApi } from '../api/client';
 import ProductCmsSection from './admin/ProductCmsSection';
@@ -803,9 +804,12 @@ const Admin = ({ section = 'orders' }) => {
 
     if (!isAuthenticated) {
         return (
-            <div className="container" style={{ maxWidth: 520, padding: '3rem 0' }}>
-                <h1>Admin login</h1>
-                <p style={{ color: '#666', marginBottom: '1rem' }}>This login is validated by the backend. No secrets are stored in the frontend.</p>
+            <div className="container" style={{ maxWidth: 552, padding: '3rem 1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    <h1 style={{ margin: 0, fontSize: 'clamp(1.5rem, 7vw, 2.5rem)' }}>Admin login</h1>
+                    {chatEnabled && <ChatInstall authenticated={false} />}
+                </div>
+                <p style={{ color: '#666', marginBottom: '1rem' }}>Sign in to manage the store{chatEnabled ? ' or use Add to Home to install the chat app.' : '.'}</p>
 
                 <form onSubmit={onLogin} style={{ background: 'white', padding: '1rem', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
                     <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginBottom: '0.75rem' }}>
@@ -854,6 +858,7 @@ const Admin = ({ section = 'orders' }) => {
                     </button>
                 </div>
                 <div style={{ fontSize: '0.9rem', color: '#666', marginBottom: '1rem' }}>Logged in as <b>{username}</b></div>
+                {chatEnabled && <div style={{ marginBottom: '0.75rem' }}><ChatInstall /></div>}
 
                 <nav style={{ display: 'grid', gap: '0.5rem', marginBottom: '1rem' }} aria-label="Admin navigation">
                     <NavLink to="/admin/orders" style={adminNavLinkStyle}>

@@ -64,11 +64,36 @@ function ThreadRow({ thread, selected, onSelect }) {
 function Detail({ initial, close, refresh, setThread }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
   const conversation = useConversation({
     role: 'admin', active: true, enabled: true, threadId: initial.id,
-    initialThread: initial, onUpdate: setThread,
+    initialThread: initial.pending ? null : initial, onUpdate: setThread,
   });
   const thread = conversation.thread;
+  // Notifications can point outside the current folder or the loaded pages.
+  // Let the conversation fetch its own history before enabling any actions.
+  if (!thread) return (
+    <div className="zi-detail">
+      <header className="zi-top">
+        <button type="button" className="zi-action" aria-label="Späť na konverzácie" onClick={close}>
+          <ArrowLeft size={20} />
+        </button>
+        <div className="zi-person"><h3>Konverzácia</h3></div>
+      </header>
+      {conversation.loading ? <p className="zi-hint" role="status">Načítavam konverzáciu…</p> : (
+        <div className="zi-error" role="alert">
+          {conversation.error || 'Konverzácia už nie je dostupná.'}
+          <button type="button" className="zi-action" aria-label="Skúsiť znova" onClick={conversation.onRetry}>
+            <RefreshCw size={17} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
   const seen = thread.visitorLastSeenAt;
   const online = isRecent(seen);
   const archiveLabel = thread.archived ? 'Vrátiť do schránky' : 'Archivovať';
@@ -78,6 +103,8 @@ function Detail({ initial, close, refresh, setThread }) {
     setError('');
     try {
       const result = await chatRequest('/admin/threads/' + thread.id + '/state', { data });
+      // A notification or a row click may have opened a different thread meanwhile.
+      if (!active.current) return;
       setThread(result.thread);
       if (data.archived !== undefined) close();
       else conversation.onRetry();
@@ -177,21 +204,30 @@ function ThreadList({ inbox, archived, query, selectedId, onSelect, revision }) 
   );
 }
 
-export default function ChatInbox({ inbox }) {
+export default function ChatInbox({ inbox, selection, onSelect, children }) {
   const [archived, setArchived] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [localSelection, setLocalSelection] = useState(null);
+  const selected = onSelect ? selection : localSelection;
+  const setSelected = onSelect || setLocalSelection;
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [revision, setRevision] = useState(0);
   const prev = useRef(null);
   const refresh = useCallback(() => setRevision(counter => counter + 1), []);
   const onUpdate = useCallback(thread => {
+    if (!thread) return;
+    if (selected?.pending && selected.id === thread.id) {
+      setSearch('');
+      setQuery('');
+      setArchived(Boolean(thread.archived));
+      setSelected(thread);
+    }
     const value = [thread.id, thread.lastMessage?.id, thread.unreadCount, thread.archived, thread.blocked].join('/');
     if (prev.current !== value) {
       prev.current = value;
       refresh();
     }
-  }, [refresh]);
+  }, [refresh, selected, setSelected]);
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 280);
     return () => clearTimeout(timer);
@@ -206,13 +242,13 @@ export default function ChatInbox({ inbox }) {
   return (
     <div className={'zi-inbox' + (selected ? ' zi-open' : '')}>
       <div className="zi-list">
-        <div className="zi-head">
+        {children || <div className="zi-head">
           <h2>Správy</h2>
           <button type="button" title={soundLabel} aria-label={soundLabel} aria-pressed={inbox.sound}
             className="zi-action" onClick={inbox.toggleSound}>
             {inbox.sound ? <Bell size={19} /> : <BellOff size={19} />}
           </button>
-        </div>
+        </div>}
         <div className="zi-search">
           <Search size={17} aria-hidden="true" />
           <input type="text" aria-label="Hľadať správy" placeholder="Hľadať v správach" maxLength={100}

@@ -1,0 +1,154 @@
+/* Only the chat home-screen route owns the viewport. The store keeps its normal scrolling. */
+html:has(.zapp), body:has(.zapp) {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: white;
+}
+
+.zapp {
+  position: fixed;
+  inset: var(--app-top, 0) 0 auto;
+  height: var(--app-height, 100dvh);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* The keyboard already covers the home indicator when it reduces the visual viewport. */
+  padding-bottom: max(0px, calc(env(safe-area-inset-bottom) + var(--app-height, 100dvh) - 100dvh));
+  container: appViewport / size;
+  background: white;
+  color: #341320;
+  -webkit-text-size-adjust: 100%;
+}
+
+.zapp button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.zapp :is(button, input):focus-visible { outline: 3px solid #995969; outline-offset: 2px; }
+.zapp .zi-action { width: 44px; height: 44px; }
+.zapp .zi-action:active, .zapp .zi-row:active { background: #fae7dd; }
+.zapp .zi-search input:focus-visible { outline: none; }
+.zapp .zi-search input { font-size: 16px; }
+.zapp .zi-top { flex: none; }
+.zapp .zi-person :is(h3, span) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.zapp-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: auto;
+  color: #73161c;
+  font-size: 16px;
+  letter-spacing: .035em;
+  font-weight: 650;
+}
+
+/* Crop the rabbit from the site's high-resolution icon, leaving the name as accessible text. */
+.zapp-brand span {
+  display: block;
+  width: 36px;
+  height: 36px;
+  background: white url('/icon-512.png') center 33.5% / 236% no-repeat;
+}
+
+.zapp h1 {
+  margin: 0;
+  color: #341320;
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -.04em;
+}
+
+.zapp-entry {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px clamp(22px, 7vw, 36px);
+}
+
+.zapp-card {
+  width: 100%;
+  max-width: 374px;
+  margin: auto;
+  text-align: center;
+}
+
+.zapp-card .zapp-brand { justify-content: center; font-size: 19px; }
+.zapp-card .zapp-brand span { width: 48px; height: 48px; }
+.zapp-card h1 { font-size: 2rem; margin-top: 18px; }
+.zapp-card form { display: flex; flex-direction: column; text-align: left; }
+.zapp-card label { margin: 18px 0 6px; font-size: .88rem; font-weight: 650; }
+.zapp-card input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #ddcac6;
+  border-radius: 12px;
+  background: #fffcfb;
+  color: #341320;
+  font: inherit;
+  font-size: 16px;
+}
+.zapp-password { position: relative; }
+.zapp-password input { padding-right: 52px; }
+.zapp-password button { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); }
+.zapp-card [role=alert] { margin-top: 14px; color: #8e213a; font-size: .9rem; }
+.zapp-primary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+  border-radius: 14px;
+  min-height: 52px;
+  background: #431427;
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.zapp-primary:enabled:is(:hover, :active) { background: #682a41; }
+.zapp-primary:disabled { opacity: .7; }
+.zapp-card .zi-install { margin-top: 26px; }
+
+.zapp .zi-inbox {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  grid-template-columns: clamp(330px, 34vw, 402px) minmax(0, 1fr);
+}
+.zapp-header { display: flex; align-items: center; padding: 9px 10px 0 16px; }
+.zapp .zi-head { margin: 6px 16px 12px; gap: 6px; flex-wrap: wrap; }
+.zapp .zi-list { overflow-y: auto; overscroll-behavior: contain; }
+.zapp .zi-list > :not(.zi-threads) { flex-shrink: 0; }
+.zapp .zi-threads { flex: 1 0 76px; }
+.zapp .zi-folders button { font-size: .94rem; }
+.zapp .zi-row { padding-block: 16px; }
+.zapp .zi-line { font-size: 1rem; }
+.zapp .zi-preview { font-size: .9rem; }
+.zapp .zi-line:has(.zi-count) .zi-preview { font-weight: 600; color: #341320; }
+.zapp .zc-field textarea { max-height: min(112px, 22dvh, calc(var(--app-height, 100dvh) * .28)); }
+
+@container appViewport (max-height: 340px) {
+  .zapp .zi-threads { flex: none; overflow: visible; }
+  .zapp .zi-search { position: sticky; top: 0; z-index: 1; }
+  .zapp .zi-top { padding-block: 2px; }
+  .zapp .zc-compose { padding-block: 4px; }
+  .zapp .zc-toolbar { margin-top: 0; }
+}
+
+@media (max-width: 740px) {
+  .zapp .zi-inbox { grid-template-columns: minmax(0, 1fr); }
+  .zapp .zi-top { padding-block: clamp(2px, calc(var(--app-height, 100dvh) * .02 - 4px), 8px); }
+  .zapp .zc-tool:not(.zc-download) { width: 44px; height: 44px; }
+  .zapp .zc-primary { min-height: 44px; }
+}
+
+@media (max-width: 359px) {
+  .zapp .zi-head { margin-inline: 12px; }
+  .zapp .zi-head h1 { font-size: 1.45rem; }
+  .zapp .zi-top { padding-inline: 2px; gap: 0; }
+}
+
+@media (min-width: 600px) {
+  .zapp-entry { background: #fdf6f3; }
+  .zapp-card { max-width: 430px; background: white; border-radius: 24px; padding: 36px; box-shadow: 0 6px 32px #3413200d; }
+}

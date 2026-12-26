@@ -1,7 +1,10 @@
 import { apiUrl } from '../api/client';
+import { chatSessionExpired, deviceToken, forgetDevice, isChatWindow } from './chatDevice';
+export { chatSessionExpired } from './chatDevice';
 
 const labels = {
   unauthorized: 'Prihlásenie vypršalo. Prihláste sa znova.',
+  invalid_credentials: 'Nesprávne používateľské meno alebo heslo.',
   thread_not_found: 'Konverzácia už nie je dostupná.',
   message_not_found: 'Správa už nie je dostupná.',
   thread_blocked: 'Do tejto konverzácie sa už nedá písať.',
@@ -16,23 +19,25 @@ const labels = {
   empty_message: 'Napíšte správu alebo pridajte prílohu.',
 };
 const connectionError = 'Spojenie sa prerušilo. Skontrolujte internet a skúste to znova.';
-export const chatSessionExpired = 'zajkologia:admin-session-expired';
 
-function checkSession(response, token, signal) {
-  if (!token && response.status === 401 && !signal.aborted) {
-    window.dispatchEvent(new Event(chatSessionExpired));
-  }
+function checkSession(response, path, device, signal) {
+  if (!path.startsWith('/admin') || response.status !== 401 || signal.aborted) return;
+  if (device && device !== deviceToken()) return;
+  forgetDevice(device);
+  window.dispatchEvent(new Event(chatSessionExpired));
 }
 
-function requestOptions(token, signal, data) {
+function requestOptions(path, token, device, signal, data) {
   const multipart = data instanceof FormData;
+  const dedicated = path.startsWith('/admin') && isChatWindow();
   return {
     method: data === undefined ? 'GET' : 'POST',
-    credentials: token ? 'omit' : 'include',
+    credentials: token || dedicated || path === '/device/login' ? 'omit' : 'include',
     cache: 'no-store',
     redirect: 'error',
     headers: {
       'X-Chat-Request': '1',
+      ...(device ? { Authorization: 'Bearer chat_' + device } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(data !== undefined && !multipart ? { 'Content-Type': 'application/json' } : {}),
     },
@@ -48,8 +53,9 @@ export async function chatRequest(path, { token, data, signal, blob = false } = 
   signal?.addEventListener('abort', cancel, { once: true });
   const timer = setTimeout(cancel, blob || data instanceof FormData ? 90000 : 15000);
   try {
-    const response = await fetch(apiUrl('/api/chat' + path), requestOptions(token, controller.signal, data));
-    checkSession(response, token, controller.signal);
+    const device = path.startsWith('/admin') && isChatWindow() ? deviceToken() : null;
+    const response = await fetch(apiUrl('/api/chat' + path), requestOptions(path, token, device, controller.signal, data));
+    checkSession(response, path, device, controller.signal);
     if (blob && response.ok) return await response.blob();
     const result = await response.json().catch(() => null);
     if (!response.ok || !result) {
@@ -84,8 +90,9 @@ export function listenToChat(path, token, onEvent, onConnection) {
     };
     watchdog();
     try {
-      const response = await fetch(apiUrl('/api/chat' + path + '/events'), requestOptions(token, controller.signal));
-      checkSession(response, token, controller.signal);
+      const device = path.startsWith('/admin') && isChatWindow() ? deviceToken() : null;
+      const response = await fetch(apiUrl('/api/chat' + path + '/events'), requestOptions(path, token, device, controller.signal));
+      checkSession(response, path, device, controller.signal);
       if (!response.ok || !response.headers.get('content-type')?.includes('text/event-stream')) {
         await response.body?.cancel();
         return;

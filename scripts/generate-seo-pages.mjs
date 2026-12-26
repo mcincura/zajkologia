@@ -283,7 +283,7 @@ function extractHeadTags(templateHtml) {
 }
 
 function buildHead(
-  { title, description, canonical, image = DEFAULT_IMAGE, type = 'website', jsonLd = [], extraMeta = [] },
+  { title, description, canonical, image = DEFAULT_IMAGE, type = 'website', jsonLd = [], extraMeta = [], chat = false },
   { assetTags, securityMetaTags }
 ) {
   const safeTitle = escapeHtml(title);
@@ -298,8 +298,12 @@ function buildHead(
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20260615" />
   <link rel="shortcut icon" href="/favicon.ico?v=20260615" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="${chat ? '/admin-chat.webmanifest' : '/site.webmanifest'}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0${chat ? ', viewport-fit=cover' : ''}" />
+  ${chat ? `<meta name="apple-mobile-web-app-title" content="Zajko Chat" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#3c0919" />` : ''}
   ${securityMetaTags}
   <title>${safeTitle}</title>
   <meta name="description" content="${safeDescription}" />
@@ -896,7 +900,8 @@ async function main() {
         templateHtml,
         headTags,
         {
-          title: ADMIN_TITLE,
+          chat: route === '/admin/chat',
+          title: route === '/admin/chat' ? 'Zajkológia Chat' : ADMIN_TITLE,
           description: ADMIN_DESCRIPTION,
           canonical: routeUrl(route),
           image: DEFAULT_IMAGE,
