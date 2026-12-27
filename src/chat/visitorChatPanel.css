@@ -96,13 +96,6 @@
   line-height: 1.52;
 }
 
-.zc-visitor__welcome img {
-  width: 134px;
-  height: 140px;
-  object-fit: contain;
-  margin: 0 auto 12px;
-}
-
 .zc-visitor__welcome h3 {
   color: #341320;
   font-size: 1.32rem;
@@ -229,12 +222,6 @@
 }
 
 @media (max-height: 720px) {
-  .zc-visitor__welcome img {
-    width: 96px;
-    height: 100px;
-    margin-bottom: 6px;
-  }
-
   .zc-visitor__welcome small {
     margin-top: 16px;
   }

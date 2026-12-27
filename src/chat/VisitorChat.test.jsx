@@ -100,7 +100,9 @@ describe('visitor widget', () => {
     expect(await readVisitorSession()).toBeNull();
     expect(chatRequest).not.toHaveBeenCalled();
     await user.click(launcher());
-    expect(await screen.findByRole('heading', { name: 'Sme tu pre teba! 🐰' })).toBeVisible();
+    const heading = await screen.findByRole('heading', { name: 'Sme tu pre teba!' });
+    expect(heading).toBeVisible();
+    expect(heading.parentElement.querySelector('img')).toBeNull();
     expect(screen.getByText('Máš otázku ohľadom svojho králika, potrebuješ poradiť alebo máš otázku ohľadom objednávky? Neváhaj nám napísať.')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Zajkológia' })).toHaveFocus();
     expect(screen.getByText(/prehliadači aj na serveri/)).toBeVisible();
@@ -143,7 +145,7 @@ describe('visitor widget', () => {
     expect(screen.getByText(/Kópia správ a príloh zostane na serveri/)).toBeVisible();
     expect((await readVisitorSession()).token).toBe(token);
     await user.click(screen.getByRole('button', { name: /Vymazať a začať/ }));
-    expect(await screen.findByRole('heading', { name: 'Sme tu pre teba! 🐰' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Sme tu pre teba!' })).toBeVisible();
     expect(screen.queryByText(message.text)).not.toBeInTheDocument();
     const next = await readVisitorSession();
     expect(next.token).not.toBe(token);

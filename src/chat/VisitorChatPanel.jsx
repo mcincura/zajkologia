@@ -92,8 +92,7 @@ function useReplySound() {
 function ChatWelcome({ temporary }) {
   return (
     <div className="zc-visitor__welcome">
-      <img src="/club-rabbit-book.png" width="134" height="140" alt="" />
-      <h3>Sme tu pre teba! 🐰</h3>
+      <h3>Sme tu pre teba!</h3>
       <p>Máš otázku ohľadom svojho králika, potrebuješ poradiť alebo máš otázku ohľadom objednávky? Neváhaj nám napísať.</p>
       <small>
         <LockKeyhole aria-hidden="true" size={15} />

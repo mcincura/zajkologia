@@ -28,7 +28,7 @@ export default function ChatLauncher({ ref, busy, unread, welcome, onOpen }) {
         }}>
           <button type="button" className="zc-greeting-message" aria-haspopup="dialog" onClick={onOpen}>
             <span className="zc-greeting-avatar" aria-hidden="true" />
-            Sme tu pre teba!
+            Potrebuješ poradiť so starostlivosťou?
           </button>
           <button type="button" className="zc-greeting-close" aria-label="Zavrieť pozdrav" onClick={() => {
             setGreeting(false);

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ChatLauncher from './ChatLauncher';
 
-const welcome = () => screen.queryByRole('button', { name: 'Sme tu pre teba!' });
+const welcome = () => screen.queryByRole('button', { name: 'Potrebuješ poradiť so starostlivosťou?' });
 const advance = () => act(() => vi.advanceTimersByTime(2500));
 
 beforeEach(() => {
