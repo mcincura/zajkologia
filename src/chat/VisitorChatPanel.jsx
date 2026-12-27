@@ -93,8 +93,8 @@ function ChatWelcome({ temporary }) {
   return (
     <div className="zc-visitor__welcome">
       <img src="/club-rabbit-book.png" width="134" height="140" alt="" />
-      <h3>Ako ti môžeme pomôcť?</h3>
-      <p>Napíš nám o svojom zajkovi alebo sa spýtaj na objednávku.</p>
+      <h3>Sme tu pre teba! 🐰</h3>
+      <p>Máš otázku ohľadom svojho králika, potrebuješ poradiť alebo máš otázku ohľadom objednávky? Neváhaj nám napísať.</p>
       <small>
         <LockKeyhole aria-hidden="true" size={15} />
         {temporary
