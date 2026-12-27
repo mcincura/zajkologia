@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { LoaderCircle, MessageCircleMore } from 'lucide-react';
+import ChatLauncher from './ChatLauncher';
 import { createVisitorSession, readVisitorSession, startVisitorSession } from './visitorHistory';
 import './visitorChat.css';
 
@@ -61,11 +61,12 @@ export default function VisitorChat() {
   }, []);
 
   useEffect(() => {
-    refresh();
+    const restore = () => refresh();
+    restore();
     try {
       if (typeof BroadcastChannel === 'function') {
         channel.current = new BroadcastChannel('zajkologia-chat-history');
-        channel.current.onmessage = () => refresh();
+        channel.current.onmessage = restore;
       }
     } catch {
       // Some private browsing modes restrict cross-tab communication.
@@ -125,21 +126,8 @@ export default function VisitorChat() {
   }
 
   const button = (busy) => (
-    <button
-      ref={launcher}
-      type="button"
-      className="zc-launcher"
-      aria-label={busy ? 'Načítavam chat' : `Otvoriť chat so Zajkológiou${unread ? `, neprečítané správy ${unread}` : ''}`}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-busy={busy}
-      disabled={busy}
-      onClick={expand}
-    >
-      {busy ? <LoaderCircle aria-hidden="true" size={25} /> : <MessageCircleMore aria-hidden="true" size={25} />}
-      <span>Napíš nám</span>
-      {unread > 0 && <strong aria-hidden="true">{unread > 99 ? '99+' : unread}</strong>}
-    </button>
+    <ChatLauncher ref={launcher} busy={busy} unread={unread}
+      welcome={!busy && !session && !failed} onOpen={expand} />
   );
 
   return (

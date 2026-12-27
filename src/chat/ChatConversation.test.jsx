@@ -47,17 +47,36 @@ describe('chat history', () => {
     expect(onLoadMore).toHaveBeenCalledOnce();
   });
 
-  it('preserves scroll position on incoming messages until the reader returns to the end', async () => {
-    const props = { role: 'visitor', messages: [message] };
+  it.each(['visitor', 'admin'])('keeps the %s reader in place until they jump to new messages', role => {
+    const onAtBottomChange = vi.fn();
+    const props = { role, messages: [message], onAtBottomChange };
     const { rerender } = render(<ChatConversation {...props} />);
     const history = screen.getByRole('region', { name: 'História správ' });
     Object.defineProperties(history, { scrollHeight: { value: 800 }, clientHeight: { value: 200 } });
     history.scrollTop = 42;
     fireEvent.scroll(history);
-    rerender(<ChatConversation {...props} messages={[message, { ...message, id: 9, sender: 'admin' }]} />);
+    expect(onAtBottomChange).toHaveBeenLastCalledWith(false);
+    expect(button('Na koniec')).toBeVisible();
+    const incoming = { ...message, id: 9, sender: role === 'admin' ? 'visitor' : 'admin' };
+    rerender(<ChatConversation {...props} messages={[message, incoming]} />);
     expect(history.scrollTop).toBe(42);
+    expect(onAtBottomChange).toHaveBeenLastCalledWith(false);
     fireEvent.click(button('Nové správy'));
     expect(history.scrollTop).toBe(800);
+    expect(onAtBottomChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('button', { name: 'Nové správy' })).not.toBeInTheDocument();
+  });
+
+  it('removes the shortcut when the reader scrolls back down manually', () => {
+    render(<ChatConversation role="visitor" messages={[message]} />);
+    const history = screen.getByRole('region', { name: 'História správ' });
+    Object.defineProperties(history, { scrollHeight: { value: 800 }, clientHeight: { value: 200 } });
+    history.scrollTop = 40;
+    fireEvent.scroll(history);
+    expect(button('Na koniec')).toBeVisible();
+    history.scrollTop = 600;
+    fireEvent.scroll(history);
+    expect(screen.queryByRole('button', { name: 'Na koniec' })).not.toBeInTheDocument();
   });
 
   it('fetches private blobs once across refreshes, retries failed loads and releases the URL', async () => {

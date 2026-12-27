@@ -890,6 +890,22 @@ async function main() {
     )
   );
 
+  // The cart contents belong to the visitor's browser. Only its shell is static.
+  await writeRoute(
+    '/cart',
+    renderPage(
+      templateHtml,
+      headTags,
+      {
+        title: 'Košík | Zajkológia',
+        description: 'Nákupný košík Zajkológie.',
+        canonical: routeUrl('/cart'),
+        extraMeta: ['<meta name="robots" content="noindex" />'],
+      },
+      '<main class="seo-fallback"><h1>Košík</h1><p>Načítavam košík…</p></main>'
+    )
+  );
+
   // Serve a direct inbox visit with the admin shell, including its noindex policy.
   const adminRoutes = ['/admin'];
   if (process.env.VITE_CHAT_ENABLED !== 'false') adminRoutes.push('/admin/chat');

@@ -45,7 +45,6 @@
 
 /* The feed scrolls independently from the composer and its media controls. */
 .zc-timeline {
-  position: relative;
   min-height: 0;
   flex: 1;
 }
@@ -125,18 +124,21 @@
 }
 
 .zc-latest {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: none;
+  min-height: clamp(32px, 20%, 40px);
+  padding: 6px 12px;
+  border-top: 1px solid var(--zc-border);
   color: var(--zc-ink);
-  background: white;
-  padding: 8px 14px;
-  border: 1px solid var(--zc-border);
-  border-radius: 40px;
-  box-shadow: 0 3px 14px #34132018;
+  background: var(--zc-tint);
   font-weight: 700;
 }
+
+/* Leave room for the shortcut and history even with the keyboard and picker open. */
+.zc-latest ~ .zc-compose {
+  max-height: clamp(58%, 100% - 104px, 90%);
+}
+
+.zc-latest:focus-visible { outline-offset: -3px; }
 
 .zc-message {
   display: flex;

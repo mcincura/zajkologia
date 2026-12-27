@@ -1,8 +1,19 @@
-.zc-launcher {
+.zc-corner {
   position: fixed;
   z-index: 81;
   right: max(18px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.zc-dock {
+  position: relative;
+  display: flex;
+}
+
+.zc-launcher {
+  position: relative;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,6 +74,97 @@
   font-weight: 800;
 }
 
+.zc-greeting {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background: #fffaf4;
+  border: 1px solid #ecdbcf;
+  border-radius: 24px 24px 10px 24px;
+  box-shadow: 0 8px 26px rgb(52 19 32 / 16%), 0 2px 6px rgb(52 19 32 / 5%);
+  pointer-events: auto;
+  transform-origin: calc(100% - 28px) calc(100% + 40px);
+  animation: zc-greet 440ms cubic-bezier(.18, .9, .25, 1.12) both,
+             zc-return 320ms cubic-bezier(.55, 0, .85, .45) 6.4s forwards;
+}
+
+.zc-greeting[data-obstructed] { visibility: hidden; }
+.zc-greeting:focus-within { animation-play-state: running, paused; }
+
+.zc-greeting::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: solid #ecdbcf;
+  border-width: 0 1px 1px 0;
+  background: inherit;
+}
+
+.zc-greeting button {
+  display: flex;
+  align-items: center;
+  border-radius: inherit;
+  background: transparent;
+  color: #341320;
+}
+
+.zc-greeting-message {
+  gap: 11px;
+  padding: 10px 0 10px 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* The mark above the wordmark in the original Zajkológia app icon. */
+.zc-greeting-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: inset 0 0 0 1px #ecd7c7;
+}
+
+.zc-greeting-avatar::before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: url('/icon-192.png') center 33.5% / 236% no-repeat;
+  background-image: image-set(url('/icon-192.png') 1x, url('/icon-512.png') 2x);
+}
+
+.zc-greeting .zc-greeting-close {
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 44px;
+  color: #795b61;
+}
+
+.zc-greeting button:hover { color: #8d2935; }
+.zc-greeting button:focus-visible { outline: 2px solid #7f4855; }
+
+@keyframes zc-greet {
+  from { opacity: 0; transform: scale(.14); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes zc-return {
+  to { opacity: 0; transform: scale(.14); }
+}
+
 .zc-launcher-error {
   position: fixed;
   z-index: 81;
@@ -90,9 +192,14 @@
 }
 
 @media (max-width: 700px) {
-  .zc-launcher {
+  .zc-corner {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 1024px) {
+  .zc-launcher {
     width: 52px;
     min-height: 52px;
     padding: 0;
@@ -104,6 +211,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zc-greeting {
+    animation: zc-return 1ms 6.4s forwards;
+  }
+
   .zc-launcher,
   .zc-launcher:hover,
   .zc-launcher:active,

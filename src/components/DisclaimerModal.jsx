@@ -6,10 +6,7 @@ const DisclaimerModal = ({ isOpen, onClose }) => {
       <div
         style={{
           position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100vw",
-          height: "100vh",
+          inset: 0,
           background: "rgba(0,0,0,0.5)",
           display: "flex",
           alignItems: "center",
@@ -20,9 +17,10 @@ const DisclaimerModal = ({ isOpen, onClose }) => {
         <div
           style={{
             background: "white",
-            padding: "2rem",
+            padding: "clamp(1rem, 5vw, 2rem)",
             borderRadius: "8px",
             maxWidth: "500px",
+            maxHeight: "calc(100% - 2rem)",
             width: "90%",
             boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
             display: 'flex',
@@ -31,7 +29,7 @@ const DisclaimerModal = ({ isOpen, onClose }) => {
           }}
         >
           <h2 style={{ textAlign: 'center', width: '100%' }}>Právne upozornenie</h2>
-          <div style={{ textAlign: 'justify', width: '100%' }}>
+          <div style={{ textAlign: 'justify', width: '100%', overflowY: 'auto', overscrollBehavior: 'contain' }}>
             <p style={{ fontSize: "0.95rem", marginBottom: "1rem", color: "#333" }}>
               Všetky informácie uvedené na tomto blogu vychádzajú zo skúseností,
               vedomostí a názorov nášho tímu, ako aj z verejne dostupných zdrojov.
@@ -50,9 +48,12 @@ const DisclaimerModal = ({ isOpen, onClose }) => {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             style={{
               marginTop: "1rem",
+              flexShrink: 0,
+              minHeight: "44px",
               padding: "0.5rem 1.5rem",
               background: "var(--color-dark)",
               color: "white",
