@@ -12,6 +12,14 @@ function useChatDialog(open) {
     const element = dialog.current;
     const compact = window.matchMedia?.('(max-width: 560px), (max-height: 430px)');
     const viewport = window.visualViewport;
+    let pageTop;
+    function restorePage() {
+      // iOS may scroll the shop to reveal the textarea even with overflow locked.
+      if (pageTop !== undefined && window.scrollY !== pageTop) {
+        window.scrollTo({ top: pageTop, behavior: 'instant' });
+      }
+      pageTop = undefined;
+    }
     function fitKeyboard() {
       if (!viewport || viewport.scale !== 1) return;
       element.style.setProperty('--chat-height', `${viewport.height}px`);
@@ -19,6 +27,8 @@ function useChatDialog(open) {
     }
     function show() {
       if (element.open) element.close?.();
+      if (compact?.matches) pageTop = window.scrollY;
+      else restorePage();
       if (compact?.matches && element.showModal) element.showModal();
       else if (element.show) element.show();
       else element.setAttribute('open', '');
@@ -34,6 +44,7 @@ function useChatDialog(open) {
       viewport?.removeEventListener('scroll', fitKeyboard);
       if (element.close) element.close();
       else element.removeAttribute('open');
+      restorePage();
     };
   }, [open]);
   return dialog;

@@ -178,6 +178,9 @@ describe('visitor widget', () => {
 
   it('fits a compact viewport as the keyboard opens and releases listeners after Escape', async () => {
     const user = userEvent.setup();
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal('scrollY', 896);
     const viewport = Object.assign(new EventTarget(), { height: 740, offsetTop: 0, scale: 1 });
     const compact = Object.assign(new EventTarget(), { matches: true });
     vi.stubGlobal('visualViewport', viewport);
@@ -187,6 +190,7 @@ describe('visitor widget', () => {
     await user.click(launcher());
     const dialog = await screen.findByRole('dialog');
     expect(dialog.style.getPropertyValue('--chat-height')).toBe('740px');
+    vi.stubGlobal('scrollY', 1337);
     viewport.height = 328;
     viewport.offsetTop = 42;
     viewport.dispatchEvent(new Event('resize'));
@@ -195,8 +199,10 @@ describe('visitor widget', () => {
     await user.click(settings());
     await user.keyboard('{Escape}');
     expect(screen.getByRole('heading', { name: 'Zajkológia' })).toHaveFocus();
+    expect(scrollTo).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 896, behavior: 'instant' });
     viewport.height = 740;
     viewport.dispatchEvent(new Event('resize'));
     expect(dialog.style.getPropertyValue('--chat-height')).toBe('328px');
