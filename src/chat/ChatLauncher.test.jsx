@@ -51,19 +51,14 @@ it('cancels the greeting when an existing conversation is restored', () => {
   expect(ref.current).toHaveAccessibleName(/neprečítané správy 3/);
 });
 
-it('moves clear of stacked controls and returns to the corner after scrolling', () => {
-  let offset = 0;
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-    if (this.classList.contains('zc-corner')) return new DOMRect(698, 1110, 52, 52);
-    if (this.tagName === 'BUTTON') return new DOMRect(525, Number(this.dataset.top) - offset, 204, 52);
-    return new DOMRect();
-  });
+it('keeps the launcher anchored while scrolling with the greeting open', () => {
   const ref = createRef();
-  render(<><main><button data-top="1038">Viac informácií</button><button data-top="1100">Kúpiť</button></main>
-    <ChatLauncher ref={ref} /></>);
-  expect(ref.current.parentElement.style.translate).toBe('0 -134px');
-  offset = 250;
+  const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+  render(<ChatLauncher ref={ref} welcome />);
+  advance();
   fireEvent.scroll(window);
   act(() => vi.advanceTimersByTime(25));
-  expect(ref.current.parentElement.style.translate).toBe('0 0px');
+  expect(measure).not.toHaveBeenCalled();
+  expect(ref.current).toBeVisible();
+  expect(welcome()).toBeVisible();
 });

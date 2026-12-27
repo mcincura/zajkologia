@@ -138,12 +138,12 @@ function ConversationContent({
             )}
           </div>
         </div>
+        {away && (
+          <button type="button" className="zc-latest" onClick={() => setAwayAfter(null)}>
+            <ArrowDown size={16} aria-hidden="true" /> {lastId !== awayAfter ? 'Nové správy' : 'Na koniec'}
+          </button>
+        )}
       </div>
-      {away && (
-        <button type="button" className="zc-latest" onClick={() => setAwayAfter(null)}>
-          <ArrowDown size={16} aria-hidden="true" /> {lastId !== awayAfter ? 'Nové správy' : 'Na koniec'}
-        </button>
-      )}
       {error && (
         <div className="zc-alert" role="alert">
           <span>{error}</span>

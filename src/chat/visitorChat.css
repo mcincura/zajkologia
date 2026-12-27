@@ -3,12 +3,8 @@
   z-index: 81;
   right: max(18px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
-  pointer-events: none;
-}
-
-.zc-dock {
-  position: relative;
   display: flex;
+  pointer-events: none;
 }
 
 .zc-launcher {
@@ -92,7 +88,6 @@
              zc-return 320ms cubic-bezier(.55, 0, .85, .45) 6.4s forwards;
 }
 
-.zc-greeting[data-obstructed] { visibility: hidden; }
 .zc-greeting:focus-within { animation-play-state: running, paused; }
 
 .zc-greeting::after {
@@ -196,9 +191,7 @@
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
   }
-}
 
-@media (max-width: 1024px) {
   .zc-launcher {
     width: 52px;
     min-height: 52px;

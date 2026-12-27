@@ -1,15 +1,10 @@
 .zc-visitor {
   position: fixed;
   z-index: 90;
-  container: visitor / size;
-  inset: auto;
-  right: max(18px, env(safe-area-inset-right));
-  /* The keyboard can shrink and pan the visual viewport without resizing the page. */
-  --chat-covered: max(0px, 100% - var(--chat-height, 100%) - var(--chat-top, 0px));
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--chat-covered));
+  inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto;
   width: min(410px, 100vw - 36px);
   height: min(640px, 100vh - 106px);
-  height: min(640px, 100dvh - 106px, var(--chat-height, 100dvh) - 36px);
+  height: min(640px, 100dvh - 106px);
   max-width: none;
   max-height: none;
   margin: 0;
@@ -263,51 +258,6 @@
   .zc-visitor__header {
     padding: 9px 10px 9px 14px;
   }
-}
-
-@container visitor (min-width: 560px) and (max-height: 430px) {
-  .zc-visitor__welcome {
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    column-gap: 22px;
-    max-width: 550px;
-    padding: 0;
-    text-align: left;
-  }
-
-  .zc-visitor__welcome img {
-    grid-row: 1 / 4;
-    align-self: center;
-    margin: 0;
-  }
-
-  .zc-visitor__welcome small {
-    margin: 10px 0 0;
-    max-width: none;
-  }
-}
-
-/* Use the panel's available height, including when a keyboard covers part of it. */
-@container visitor (max-height: 320px) {
-  .zc-visitor__header { padding-block: 3px; }
-  .zc-compose { padding-block: 4px; max-height: 100%; }
-  .zc-field textarea { max-height: 40px; }
-  .zc-picker--gif { grid-template-columns: repeat(4, minmax(0, 64px)); }
-}
-
-@container visitor (min-width: 560px) and (max-height: 320px) {
-  .zc-stream:has(.zc-visitor__welcome) { padding-block: 0; }
-  .zc-picker { justify-content: center; }
-
-  .zc-compose {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 12px;
-    align-items: center;
-  }
-
-  .zc-compose > :not(.zc-field, .zc-toolbar) { grid-column: 1 / -1; }
-  .zc-toolbar { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
