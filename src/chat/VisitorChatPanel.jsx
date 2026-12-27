@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bell, BellOff, ChevronDown, Ellipsis, LockKeyhole, Rabbit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, ChevronDown, Ellipsis, LockKeyhole, Trash2 } from 'lucide-react';
 import ChatConversation from './ChatConversation';
 import { useConversation } from './useConversation';
 import { createVisitorSession, readVisitorSession, resetVisitorSession, saveVisitorHistory } from './visitorHistory';
@@ -210,7 +210,7 @@ export default function VisitorChatPanel({
     >
       <header className="zc-visitor__header">
         {page === 'chat' ? (
-          <span className="zc-visitor__avatar"><Rabbit size={24} aria-hidden="true" /></span>
+          <img className="zc-visitor__avatar" src="/icon-192.png" width="42" height="42" alt="" />
         ) : (
           <button type="button" onClick={back} aria-label="Späť">
             <ArrowLeft size={21} aria-hidden="true" />

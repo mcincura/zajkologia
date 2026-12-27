@@ -104,7 +104,9 @@ describe('visitor widget', () => {
     expect(heading).toBeVisible();
     expect(heading.parentElement.querySelector('img')).toBeNull();
     expect(screen.getByText('Máš otázku ohľadom svojho králika, potrebuješ poradiť alebo máš otázku ohľadom objednávky? Neváhaj nám napísať.')).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Zajkológia' })).toHaveFocus();
+    const title = screen.getByRole('heading', { name: 'Zajkológia' });
+    expect(title).toHaveFocus();
+    expect(title.parentElement.querySelector('img')).toHaveAttribute('src', '/icon-192.png');
     expect(screen.getByText(/prehliadači aj na serveri/)).toBeVisible();
     expect(chatRequest).toHaveBeenCalledTimes(1);
     expect(chatRequest).toHaveBeenCalledWith('/visitor/messages', expect.objectContaining({

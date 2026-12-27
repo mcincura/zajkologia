@@ -93,6 +93,60 @@ describe('chat history', () => {
     unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:chat');
   });
+
+  it.each(['visitor', 'admin'])('plays, seeks and downloads incoming and outgoing %s voice notes', async role => {
+    const file = { type: 'audio', name: 'sprava.m4a' };
+    const messages = [{ ...message, file }, { ...message, id: 9, sender: 'admin', file }];
+    const props = { role, messages, loadFile: async () => new Blob(['voice']) };
+    const { rerender } = render(<ChatConversation {...props} />);
+    const players = await screen.findAllByRole('group', { name: 'Hlasová správa' });
+    expect(players).toHaveLength(2);
+    const audios = players.map(player => player.querySelector('audio'));
+    for (const audio of audios) {
+      expect(audio).not.toHaveAttribute('controls');
+      expect(audio).not.toBeVisible();
+      Object.defineProperties(audio, { duration: { value: 65 }, paused: { value: true, writable: true } });
+      audio.play = vi.fn(() => { audio.paused = false; fireEvent.play(audio); });
+      audio.pause = vi.fn(() => { audio.paused = true; fireEvent.pause(audio); });
+      fireEvent.loadedMetadata(audio);
+    }
+    for (const link of screen.getAllByRole('link', { name: 'Stiahnuť prílohu' })) {
+      expect(link).toHaveAttribute('href', 'blob:chat');
+      expect(link).toHaveAttribute('download', file.name);
+    }
+    const controls = screen.getAllByRole('button', { name: 'Prehrať hlasovú správu' });
+    const slider = screen.getAllByRole('slider', { name: 'Priebeh hlasovej správy' })[0];
+    fireEvent.click(controls[0]);
+    expect(button('Pozastaviť hlasovú správu')).toBe(controls[0]);
+    audios[0].currentTime = 3.5;
+    fireEvent.timeUpdate(audios[0]);
+    expect(slider).toHaveAttribute('aria-valuetext', '0:03 z 1:05');
+    fireEvent.change(slider, { target: { value: '38' } });
+    expect(audios[0].currentTime).toBe(38);
+    fireEvent.click(controls[1]);
+    expect(audios[0].pause).toHaveBeenCalledOnce();
+    rerender(<ChatConversation {...props} active={false} />);
+    expect(audios[1].pause).toHaveBeenCalledOnce();
+    fireEvent.ended(audios[0]);
+    expect(slider).toHaveValue('0');
+  });
+
+  it('resolves unindexed WebM duration and keeps a download available on playback failure', async () => {
+    const note = { ...message, file: { type: 'audio', name: 'sprava.webm' } };
+    render(<ChatConversation role="visitor" messages={[note]} loadFile={async () => new Blob(['webm'])} />);
+    const slider = await screen.findByRole('slider');
+    const audio = screen.getByLabelText('Hlasová správa').querySelector('audio');
+    Object.defineProperty(audio, 'duration', { value: Infinity, writable: true });
+    fireEvent.loadedMetadata(audio);
+    expect(slider).toBeDisabled();
+    audio.duration = 17.4;
+    fireEvent.seeked(audio);
+    expect(audio.currentTime).toBe(0);
+    expect(slider).toHaveAttribute('aria-valuetext', '0:00 z 0:17');
+    fireEvent.error(audio);
+    expect(button('Načítať prílohu znova')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Stiahnuť prílohu' })).toHaveAttribute('download', 'sprava.webm');
+  });
 });
 
 describe('chat composer', () => {

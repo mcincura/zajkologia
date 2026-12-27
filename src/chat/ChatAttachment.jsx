@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Download, LoaderCircle, RotateCw, X } from 'lucide-react';
+import VoicePlayer from './VoicePlayer';
 
 function ImageViewer({ url, file, onClose }) {
   const viewer = useRef(null);
@@ -96,7 +97,7 @@ export default function ChatAttachment({ message, loadFile, active }) {
       ) : !url ? (
         <LoaderCircle role="status" aria-label="Načítavam prílohu" className="zc-spin" size={21} />
       ) : audio ? (
-        <audio controls preload="metadata" aria-label="Hlasová správa" src={url} onError={() => setFailed(true)} />
+        <VoicePlayer src={url} onError={() => setFailed(true)} />
       ) : (
         <>
           <button type="button" className="zc-zoom" onClick={() => setOpen(true)} aria-label="Zväčšiť obrázok">
@@ -107,7 +108,7 @@ export default function ChatAttachment({ message, loadFile, active }) {
       )}
       {url && (
         <a className="zc-tool zc-download" href={url} download={file.name} aria-label="Stiahnuť prílohu" title="Stiahnuť prílohu">
-          <Download size={16} aria-hidden="true" />
+          <Download size={audio ? 19 : 16} aria-hidden="true" />
         </a>
       )}
     </div>

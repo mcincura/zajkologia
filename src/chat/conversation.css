@@ -218,21 +218,6 @@
   aspect-ratio: 1;
 }
 
-.zc-media--audio {
-  width: min(77cqi, 316px);
-  height: 48px;
-  aspect-ratio: auto;
-  background: #f1f3f4;
-}
-
-.zc-media audio,
-.zc-draft audio {
-  width: 0;
-  min-width: 0;
-  flex: 1;
-  height: 42px;
-}
-
 .zc-zoom,
 .zc-zoom img {
   width: 100%;
@@ -266,6 +251,134 @@
   color: var(--zc-ink);
   background: #fffdfbde;
   box-shadow: 0 2px 6px #34132022;
+}
+
+/* A voice note uses the message bubble itself as the player surface. */
+.zc-bubble.zc-bubble--voice {
+  --voice-bg: #dfc0ad;
+  --voice-fg: #402622;
+  width: 312px;
+  padding: 6px 5px 6px 7px;
+  color: var(--voice-fg);
+  background: var(--voice-bg);
+  box-shadow: none;
+}
+
+.zc-message--mine .zc-bubble--voice {
+  --voice-bg: #402622;
+  --voice-fg: #dfc0ad;
+  --voice-track: #dfc0ad47;
+}
+
+.zc-bubble--voice p { padding: 4px 7px; }
+
+.zc-media--audio {
+  width: 100%;
+  min-height: 44px;
+  gap: 5px;
+  aspect-ratio: auto;
+  color: inherit;
+  background: transparent;
+  overflow: visible;
+}
+
+.zc-media--audio .zc-retry { color: inherit; }
+
+.zc-voice {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  color: var(--voice-fg, #402622);
+}
+
+.zc-voice__play,
+.zc-media--audio .zc-download {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: inherit;
+}
+
+.zc-voice__play {
+  background: var(--voice-fg, #402622);
+  color: var(--voice-bg, #dfc0ad);
+}
+
+.zc-voice__play .lucide-play { margin-left: 2px; }
+
+.zc-voice__timeline {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.zc-voice__timeline input {
+  --track: linear-gradient(to right, currentColor var(--played), transparent var(--played)),
+    var(--voice-track, #40262247);
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.zc-voice__timeline input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.zc-voice__timeline input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.zc-voice__timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.zc-voice__timeline input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.zc-voice__time {
+  position: absolute;
+  inset: auto 0 2px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.zc-voice__timeline input:focus-visible,
+.zc-voice__play:focus-visible,
+.zc-media--audio .zc-download:focus-visible {
+  outline: 2px solid var(--voice-fg, #402622);
+  outline-offset: 1px;
 }
 
 .zc-viewer {
@@ -430,7 +543,7 @@
   border-radius: 8px;
 }
 
-.zc-draft span {
+.zc-draft > span {
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;

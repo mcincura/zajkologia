@@ -1,6 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ImagePlus, LoaderCircle, Mic, Send, Smile, X } from 'lucide-react';
 import VoiceRecorder from './VoiceRecorder';
+import VoicePlayer from './VoicePlayer';
 import hello from './reactions/ahoj.gif';
 import thanks from './reactions/dakujem.gif';
 import joy from './reactions/radost.gif';
@@ -53,7 +54,7 @@ function DraftFile({ file, onRemove, disabled }) {
   return (
     <div className="zc-draft">
       {file.type.startsWith('audio/') ? (
-        <audio ref={preview} controls preload="metadata" aria-label="Náhľad hlasovej správy" />
+        <VoicePlayer previewRef={preview} />
       ) : (
         <>
           <img ref={preview} alt="Náhľad prílohy" />

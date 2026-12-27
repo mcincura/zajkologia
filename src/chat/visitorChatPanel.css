@@ -57,8 +57,7 @@
   overflow-wrap: anywhere;
 }
 
-.zc-visitor__header button,
-.zc-visitor__avatar {
+.zc-visitor__header button {
   display: grid;
   place-items: center;
   flex: 0 0 42px;
@@ -70,8 +69,8 @@
 }
 
 .zc-visitor__avatar {
-  background: #fffaf4;
-  color: #612f39;
+  flex: none;
+  object-fit: contain;
 }
 
 .zc-visitor__header button:hover,

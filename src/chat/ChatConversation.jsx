@@ -19,7 +19,7 @@ function Message({ message, mine, read, grouped, active, loadFile }) {
   const Receipt = read ? CheckCheck : Check;
   return (
     <div className={`zc-message${mine ? ' zc-message--mine' : ''}${grouped ? ' zc-message--grouped' : ''}`}>
-      <div className="zc-bubble">
+      <div className={message.file?.type === 'audio' ? 'zc-bubble zc-bubble--voice' : 'zc-bubble'}>
         <span className="zc-sr">{mine ? 'Vy' : message.sender === 'admin' ? 'Zajkológia' : 'Návštevník'}</span>
         {message.file && <ChatAttachment message={message} loadFile={loadFile} active={active} />}
         {message.text && <p dir="auto">{message.text}</p>}
@@ -100,7 +100,11 @@ function ConversationContent({
   }
 
   return (
-    <div className="zc-conversation" ref={container}>
+    <div className="zc-conversation" ref={container} onPlay={event => {
+      for (const audio of container.current.querySelectorAll('audio')) {
+        if (audio !== event.target && !audio.paused) audio.pause();
+      }
+    }}>
       <div className="zc-timeline">
         <div className="zc-history" ref={history} tabIndex={0} aria-label="História správ" role="region" onScroll={onScroll}>
           <div className="zc-stream" ref={stream}>
