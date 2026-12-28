@@ -45,8 +45,7 @@ const PROCESSING_MAX_POLLS = 20;
 const PAYMENT_ELEMENT_OPTIONS = {
   layout: 'accordion',
   wallets: { applePay: 'auto', googlePay: 'auto' },
-  // These details are collected and locked in the first-party form, then
-  // supplied to checkout.confirm(). Stripe must not collect them a second time.
+  // The storefront collects and locks billing details before this step.
   fields: {
     billingDetails: {
       name: 'never',
@@ -682,9 +681,11 @@ const CheckoutPaymentForm = ({
         redirect: 'if_required',
         email: customer.email,
         billingAddress: { name: customer.billing.name, address: customer.billing.address },
-        ...(display.hasPhysicalItems
-          ? { shippingAddress: { name: customer.shipping.name, address: customer.shipping.address }, phoneNumber: customer.shipping.phone }
-          : customer.billing.phone ? { phoneNumber: customer.billing.phone } : {}),
+        // Only sessions with shipping enable Stripe's phone_number_collection.
+        ...(display.hasPhysicalItems ? {
+          shippingAddress: { name: customer.shipping.name, address: customer.shipping.address },
+          phoneNumber: customer.shipping.phone,
+        } : {}),
       });
       if (confirmation.type === 'error') {
         setError(getErrorMessage(confirmation.error));

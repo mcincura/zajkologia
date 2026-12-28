@@ -479,8 +479,25 @@ describe('first-party Checkout Elements page', () => {
     }));
     const confirmInput = stripeActions.confirm.mock.calls[0][0];
     expect(confirmInput).not.toHaveProperty('returnUrl');
+    expect(confirmInput).not.toHaveProperty('phoneNumber');
     expect(confirmInput.billingAddress).not.toHaveProperty('phone');
     expect(saveCheckoutCustomer).not.toHaveBeenCalled();
+  });
+
+  it.each(['0905000000', '+421905000000'])('keeps the optional digital billing phone %s out of Stripe confirmation', async (phone) => {
+    vi.mocked(loadCheckoutAttempt).mockResolvedValue({
+      ...readyBootstrap,
+      customer: { ...customer, billing: { ...customer.billing, phone } },
+    });
+    renderCheckout();
+    await userEvent.click(await screen.findByTestId('payment-element'));
+    await userEvent.click(screen.getByRole('button', { name: /zaplatiť/i }));
+
+    await waitFor(() => expect(stripeActions.confirm).toHaveBeenCalledOnce());
+    const [input] = stripeActions.confirm.mock.calls[0];
+    expect(input).not.toHaveProperty('phoneNumber');
+    expect(input).not.toHaveProperty('shippingAddress');
+    expect(input.billingAddress).toEqual({ name: customer.billing.name, address: customer.billing.address });
   });
 
   it('recovers an already-finalized bootstrap after a lost details response', async () => {
@@ -524,7 +541,7 @@ describe('first-party Checkout Elements page', () => {
     expect(screen.queryByRole('button', { name: /zaplatiť/i })).not.toBeInTheDocument();
   });
 
-  it('saves the manually entered Packeta address and explicit address confirmation', async () => {
+  it('saves the confirmed Packeta address and passes the shipping phone to Stripe', async () => {
     vi.mocked(loadCheckoutAttempt).mockResolvedValue({ ...draftBootstrap, display: physicalDisplay });
     vi.mocked(saveCheckoutCustomer).mockResolvedValue({
       ...readyBootstrap,
@@ -588,6 +605,13 @@ describe('first-party Checkout Elements page', () => {
         consent: { accepted: true, version: 'physical-v1' },
       }),
     }));
+
+    await userEvent.click(await screen.findByTestId('payment-element'));
+    await userEvent.click(screen.getByRole('button', { name: /zaplatiť/i }));
+    await waitFor(() => expect(stripeActions.confirm).toHaveBeenCalledWith(expect.objectContaining({
+      phoneNumber: '+421900000000',
+      shippingAddress: expect.objectContaining({ name: 'Buyer Rabbit' }),
+    })));
   });
 
   it('focuses the required Packeta-address confirmation before saving', async () => {
